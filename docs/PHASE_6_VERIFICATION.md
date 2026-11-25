@@ -1,12 +1,14 @@
 # Phase 6 verification — 2026-11-10
 
+Repository paths now use `frontend/` and `backend/`. Run Expo commands from `frontend/` and backend test commands from the repository root. Test results below record the original phase.
+
 The 14 application collections, access rules, indexes and synthetic sample data are implemented and applied to the local PocketBase 0.41.1 database. All Phase 6 technical acceptance checks pass. Local server restart/dashboard review and committing the reviewed source remain manual checkpoints; no Git commit was made. Phase 7 was not started.
 
 ## Existing state and preservation
 
 Initial read-only inspection found only PocketBase's default system collections and an empty `users` auth collection. No application catalog, order or wallet collections existed. The existing mobile connection, navigation and `.env.local` were preserved.
 
-Before applying migrations, Python's SQLite backup API created consistent snapshots of `data.db` and `auxiliary.db` under the ignored directory `pocketbase/pb_data/backups/phase6-before-20261110-160723/`. Existing collection record fingerprints were compared before/after: all records in the six original collections were preserved, including superuser records. Schema settings for the empty users collection were intentionally constrained. No credentials were printed, no user accounts were added to the local application database, and no existing records were deleted or overwritten.
+Before applying migrations, Python's SQLite backup API created consistent snapshots of `data.db` and `auxiliary.db` under the ignored directory `backend/pb_data/backups/phase6-before-20261110-160723/`. Existing collection record fingerprints were compared before/after: all records in the six original collections were preserved, including superuser records. Schema settings for the empty users collection were intentionally constrained. No credentials were printed, no user accounts were added to the local application database, and no existing records were deleted or overwritten.
 
 Both migrations applied successfully locally. Read-only SQLite inspection confirmed 14 application collections and counts of 4 stores, 25 products, 6 buildings and 5 slots. The already-running user server was not stopped or restarted; restart it before reviewing the new schema via the dashboard/API.
 
@@ -14,12 +16,12 @@ Both migrations applied successfully locally. Read-only SQLite inspection confir
 
 Created:
 
-- `pocketbase/pb_migrations/1794268800_phase6_collections.js`
-- `pocketbase/pb_migrations/1794268801_phase6_sample_data.js`
-- `pocketbase/seed/catalog.json`
-- `pocketbase/seed/campus.json`
-- `pocketbase/seed/pricing.json`
-- `pocketbase/tests/verify-phase6.cjs`
+- `backend/pb_migrations/1794268800_phase6_collections.js`
+- `backend/pb_migrations/1794268801_phase6_sample_data.js`
+- `backend/seed/catalog.json`
+- `backend/seed/campus.json`
+- `backend/seed/pricing.json`
+- `backend/tests/verify-phase6.cjs`
 - `docs/pocketbase-setup.md`
 - `docs/PHASE_6_VERIFICATION.md`
 
@@ -29,7 +31,7 @@ Modified:
 - `docs/TECH_STACK.md`: current Phase 6 checkpoint; user-confirmed Phase 5 phone connectivity.
 - `docs/DEVELOPMENT_PLAN.md`: Phase 5 confirmation, Phase 6 implementation/test evidence and checkpoint.
 - `docs/PHASE_5_VERIFICATION.md`: historical follow-up noting user confirmation and Phase 6.
-- `pocketbase/README.md`: pointer to canonical setup/migration guide and current status.
+- `backend/README.md`: pointer to canonical setup/migration guide and current status.
 
 Generated local changes: ignored database schema/seed rows, migration history and backup snapshots. The executable and frontend source/package files were not modified.
 
@@ -42,7 +44,7 @@ Required fields, allowed enums, bounded integer values, time/date text patterns,
 ## Tests executed and results
 
 - `pocketbase.exe migrate --help`, `superuser --help`; inspected 0.41.1 JS migration, collection, record and API-rule references and installed type declarations.
-- `node pocketbase/tests/verify-phase6.cjs`: **passed 225 HTTP API assertions**, plus schema/relation/count/price checks and migration conflict preservation checks. The final run used fresh disposable databases with random test credentials and private loopback servers; all temporary test data was removed by the runner.
+- `node backend/tests/verify-phase6.cjs`: **passed 225 HTTP API assertions**, plus schema/relation/count/price checks and migration conflict preservation checks. The final run used fresh disposable databases with random test credentials and private loopback servers; all temporary test data was removed by the runner.
 - Verified all 14 application collections, 4 stores, 25 products, 6 buildings, 5 slots, 28 store-hours rows, four categories and one active pricing policy. Product categories belong to their seeded store. Both JSON datasets and relational imports reproduced on fresh databases.
 - Anonymous public reads passed; anonymous/private and unrelated-user record reads were filtered/denied; owner reads passed, including indirect `order.user` reads. Catalog and authoritative collection create/update/delete were denied to anonymous, owner and unrelated users. Profile identity guards and saved-location owner CRUD/spoof protection passed.
 - Fractional/negative prices, missing required relations/room/user details, invalid relations/domain/short password, duplicate IDs/names/wallets/ratings/active pricing, and invalid stars were rejected through the validated APIs. Inactive pricing was hidden from public reads.

@@ -1,10 +1,12 @@
 # Phase 7 - Unified implementation and verification summary
 
+Repository paths now use `frontend/` and `backend/`. Run Expo commands from `frontend/` and backend test commands from the repository root. Test results below record the original phase.
+
 Updated 2026-11-14. This file consolidates the initial Phase 7 report and both UI correction reports, including the latest targeted blue/dropdown refinements. The superseded standalone correction files have been removed and their references updated. Phase 8 has not started.
 
 ## Current implementation
 
-- The existing PocketBase 0.41.1 singleton is used only through `src/services/`. `authService.js` provides register/login/logout/current-user/profile operations; `deliveryService.js` provides building reads and saved-location CRUD. Requests have ten-second timeouts, sanitized development diagnostics and separate network, backend field-validation and unexpected-error messages.
+- The existing PocketBase 0.41.1 singleton is used only through `frontend/src/services/`. `authService.js` provides register/login/logout/current-user/profile operations; `deliveryService.js` provides building reads and saved-location CRUD. Requests have ten-second timeouts, sanitized development diagnostics and separate network, backend field-validation and unexpected-error messages.
 - AuthContext/useAuth expose readiness, user, loading, errors and auth/profile actions. Authentication stays in memory; registration returns to Login, successful login opens the existing main navigator, and logout clears auth and unmounts the signed-in tree. The development bypass is removed. No SecureStore, AsyncStorage or additional client instance was added.
 - Sign Up includes name, university email/ID, student/staff type, primary faculty, phone, password and confirmation. All fields validate together. Field-keyed errors appear below the affected controls and revalidate after editing; changing Password rechecks confirmation. Unrelated authoritative errors remain visible. Genuine network/server failures appear near the submit action.
 - Profile displays the documented identity fields and permits changes only to name/faculty/phone. Saved locations support owner-only list/add/edit/delete with existing building relations, required label/room, confirmation before deletion, loading/error/empty/retry states and FlatList data displays.
@@ -13,11 +15,11 @@ Updated 2026-11-14. This file consolidates the initial Phase 7 report and both U
 
 ## Backend validation and security
 
-The actual Phase 6 schemas matched the planned fields and ownership rules. Migration `pocketbase/pb_migrations/1794614400_phase7_registration.js` enables registration with protected-input checks while retaining existing backend validation: `ua.edu.lb` email domain, required profile fields, unique university ID, provisional ID pattern `^[A-Za-z0-9][A-Za-z0-9-]{2,31}$`, student/staff enum and password minimum eight. PocketBase validates password confirmation. Owner-only profile/location reads and identity/ownership protections remain. Direct authoritative order/wallet/price writes are locked.
+The actual Phase 6 schemas matched the planned fields and ownership rules. Migration `backend/pb_migrations/1794614400_phase7_registration.js` enables registration with protected-input checks while retaining existing backend validation: `ua.edu.lb` email domain, required profile fields, unique university ID, provisional ID pattern `^[A-Za-z0-9][A-Za-z0-9-]{2,31}$`, student/staff enum and password minimum eight. PocketBase validates password confirmation. Owner-only profile/location reads and identity/ownership protections remain. Direct authoritative order/wallet/price writes are locked.
 
 No schema or rule changes were needed for subsequent UI corrections. Faculty is still a single text field. Both registration and Profile submit exactly one of: Engineering and Technology; Business; Information and Communication. No existing account data is migrated by the UI. An older unsupported faculty value must be replaced by choosing one of these options when saving.
 
-The Phase 7 migration was applied locally after a SQLite backup under ignored `pocketbase/pb_data/backups/phase7-before-20261114-163257/`; existing record fingerprints matched afterward. No live demo accounts were created by automated tests. Test data and random credentials are confined to disposable temporary databases.
+The Phase 7 migration was applied locally after a SQLite backup under ignored `backend/pb_data/backups/phase7-before-20261114-163257/`; existing record fingerprints matched afterward. No live demo accounts were created by automated tests. Test data and random credentials are confined to disposable temporary databases.
 
 The final institutional ID format and email-verification/enrollment policy remain undecided. Existing provisional ID validation and login acceptance of unverified valid accounts were preserved. The app does not auto-verify accounts or claim that an email suffix proves university membership. There is no cart yet; when CartContext is added, scope it to the signed-in tree or explicitly clear it on logout.
 
@@ -25,7 +27,7 @@ The final institutional ID format and email-verification/enrollment policy remai
 
 A later registration failure was diagnosed as a loopback-only PocketBase listener: loopback health returned HTTP 200 while the configured LAN URL returned ECONNREFUSED, and no recent registration POST reached the server. Restarting the verified project server with LAN binding restored configured-URL health. An intentionally invalid live registration then reached PocketBase and returned HTTP 400 with expected validation fields; it created no account. This was a server binding issue, not justification to weaken validation.
 
-For subsequent trusted-network launches, from `pocketbase/`:
+For subsequent trusted-network launches, from `backend/`:
 
 ```powershell
 .\pocketbase.exe serve --http=0.0.0.0:8090 --automigrate=false
@@ -48,7 +50,7 @@ These are application interface colors, not official university brand specificat
 | Neutral borders | `#DCE3EA` |
 | Error | `#B42318` |
 
-The theme is centralized in `src/constants/theme.js`. Primary actions use large bold white text on vibrant blue and the darker blue when pressed. Small links, selected text and active tab labels use the darker blue for contrast; active tab icons, selected outlines/indicators and focused borders use vibrant blue. White backgrounds and pale selected/information areas remain.
+The theme is centralized in `frontend/src/constants/theme.js`. Primary actions use large bold white text on vibrant blue and the darker blue when pressed. Small links, selected text and active tab labels use the darker blue for contrast; active tab icons, selected outlines/indicators and focused borders use vibrant blue. White backgrounds and pale selected/information areas remain.
 
 The shared Department dropdown uses built-in Modal/Pressable/FlatList components with the same three faculty values. A border-drawn chevron sits in a fixed 20dp flex slot on the right, independent of font rendering and long text. It is neutral when idle, blue/rotated when expanded. No Unicode arrow, emoji or icon package is used.
 
@@ -56,15 +58,15 @@ The white modal is titled **Select Department**. Each entire row is tappable, at
 
 ## Source files and latest changes
 
-Phase 7 implementation spans `App.js`, existing navigators/auth/profile/Home screens, `src/context/AuthContext.js`, `src/hooks/useAuth.js`, `src/services/{authService,deliveryService,serviceRequest}.js`, `src/utils/validation.js`, shared form/placeholder/select components, theme/faculty constants, the registration migration and integration/error test scripts. Architecture boundaries and existing connection remain intact.
+Phase 7 implementation spans `frontend/App.js`, existing navigators/auth/profile/Home screens, `frontend/src/context/AuthContext.js`, `frontend/src/hooks/useAuth.js`, `frontend/src/services/{authService,deliveryService,serviceRequest}.js`, `frontend/src/utils/validation.js`, shared form/placeholder/select components, theme/faculty constants, the registration migration and integration/error test scripts. Architecture boundaries and existing connection remain intact.
 
 The latest targeted UI task modified only:
 
-- `src/constants/theme.js`
-- `src/components/common/DropdownSelect.js`
-- `src/components/common/FormScreen.js` (button contrast/pressed styling)
-- `src/components/common/SingleSelect.js` (selected-label contrast)
-- `src/navigation/MainTabNavigator.js` (active label/icon contrast)
+- `frontend/src/constants/theme.js`
+- `frontend/src/components/common/DropdownSelect.js`
+- `frontend/src/components/common/FormScreen.js` (button contrast/pressed styling)
+- `frontend/src/components/common/SingleSelect.js` (selected-label contrast)
+- `frontend/src/navigation/MainTabNavigator.js` (active label/icon contrast)
 - Documentation: this unified file, `docs/DEVELOPMENT_PLAN.md`, and the Phase 7 checkpoint in `docs/TECH_STACK.md`.
 
 It removed the consolidated `docs/PHASE_7_CORRECTIONS.md` and `docs/PHASE_7_UI_ROUND_2.md`. No dependencies, backend data/schema/rules, services, registration validation, Home test logic or navigation routes were changed by this targeted task. Prior uncommitted work is preserved.
@@ -73,8 +75,8 @@ It removed the consolidated `docs/PHASE_7_CORRECTIONS.md` and `docs/PHASE_7_UI_R
 
 Latest checks executed:
 
-- `node pocketbase/tests/verify-service-errors.cjs`: passed error classification, duplicate-field mapping, eight simultaneous empty-field errors, edited/dependent-field revalidation, unrelated server-error retention and multiple backend field errors.
-- `node pocketbase/tests/verify-phase6.cjs`: **234 API assertions passed**, plus actual frontend service registration/login/profile/location CRUD/logout, duplicate errors, faculty submission, network failure/recovery, fresh-process signed-out state, schema/relation/seed checks, two-account ownership and migration-conflict preservation. These exercise the services and real disposable PocketBase HTTP APIs, not native modal taps.
+- `node backend/tests/verify-service-errors.cjs`: passed error classification, duplicate-field mapping, eight simultaneous empty-field errors, edited/dependent-field revalidation, unrelated server-error retention and multiple backend field errors.
+- `node backend/tests/verify-phase6.cjs`: **234 API assertions passed**, plus actual frontend service registration/login/profile/location CRUD/logout, duplicate errors, faculty submission, network failure/recovery, fresh-process signed-out state, schema/relation/seed checks, two-account ownership and migration-conflict preservation. These exercise the services and real disposable PocketBase HTTP APIs, not native modal taps.
 - `npx.cmd expo install --check`: dependencies up to date. The earlier Expo patch recommendations were resolved by the user's package updates.
 - `npx.cmd expo-doctor@latest`: **20/20 passed**.
 - Inline palette contrast calculation: large primary white button text **3.98:1**, small dark-blue links on white **5.98:1**, body text **14.68:1**, muted text **4.76:1**. Primary button text is 20dp bold for the large-text threshold; small text uses the darker variant.

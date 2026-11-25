@@ -1,5 +1,7 @@
 # Phase 4 verification — 2026-11-05
 
+Repository paths now use `frontend/` and `backend/`. Run Expo commands from `frontend/` and backend test commands from the repository root. Test results below record the original phase.
+
 Historical navigation checkpoint. Active development has advanced to [Phase 5 — PocketBase connectivity](PHASE_5_VERIFICATION.md) at the user's request. The results below remain the original Phase 4 evidence; they do not imply new physical-device confirmation.
 
 Navigation skeleton implemented. Native device tests remain pending; Phase 4 is not marked complete. No Phase 5 work, backend, real authentication, catalog records, cart state, wallet calculations or checkout logic was added.
@@ -36,32 +38,32 @@ All placeholders share a built-in-component layout with safe-area insets for sid
 
 Modified:
 
-- `App.js`
+- `frontend/App.js`
 - `docs/TECH_STACK.md` (installed navigation versions)
 - `docs/DEVELOPMENT_PLAN.md` (implementation evidence and pending device checks)
 
 Created:
 
 ```text
-src/navigation/RootNavigator.js
-src/navigation/AuthNavigator.js
-src/navigation/MainTabNavigator.js
-src/navigation/MainStackNavigator.js
-src/components/common/PlaceholderScreen.js
-src/screens/auth/WelcomeScreen.js
-src/screens/auth/LoginScreen.js
-src/screens/auth/SignUpScreen.js
-src/screens/home/HomeScreen.js
-src/screens/store/StoreScreen.js
-src/screens/store/ProductDetailsScreen.js
-src/screens/printing/PrintingScreen.js
-src/screens/checkout/CartScreen.js
-src/screens/checkout/CheckoutScreen.js
-src/screens/orders/OrderHistoryScreen.js
-src/screens/orders/OrderTrackingScreen.js
-src/screens/profile/ProfileScreen.js
-src/screens/profile/SavedLocationsScreen.js
-src/screens/profile/WalletScreen.js
+frontend/src/navigation/RootNavigator.js
+frontend/src/navigation/AuthNavigator.js
+frontend/src/navigation/MainTabNavigator.js
+frontend/src/navigation/MainStackNavigator.js
+frontend/src/components/common/PlaceholderScreen.js
+frontend/src/screens/auth/WelcomeScreen.js
+frontend/src/screens/auth/LoginScreen.js
+frontend/src/screens/auth/SignUpScreen.js
+frontend/src/screens/home/HomeScreen.js
+frontend/src/screens/store/StoreScreen.js
+frontend/src/screens/store/ProductDetailsScreen.js
+frontend/src/screens/printing/PrintingScreen.js
+frontend/src/screens/checkout/CartScreen.js
+frontend/src/screens/checkout/CheckoutScreen.js
+frontend/src/screens/orders/OrderHistoryScreen.js
+frontend/src/screens/orders/OrderTrackingScreen.js
+frontend/src/screens/profile/ProfileScreen.js
+frontend/src/screens/profile/SavedLocationsScreen.js
+frontend/src/screens/profile/WalletScreen.js
 docs/PHASE_4_VERIFICATION.md
 ```
 

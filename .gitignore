@@ -37,14 +37,18 @@ yarn-error.*
 *.tsbuildinfo
 
 # generated native folders
-/ios
-/android
+/frontend/ios/
+/frontend/android/
 
 # Environment and local backend data
 .env
 .env.*
 !.env.example
+# Keep prior checkout locations ignored while local data is relocated.
 pocketbase/pb_data/
 pocketbase/pocketbase.exe
 pocketbase/pocketbase
+/backend/pb_data/
+/backend/pocketbase.exe
+/backend/pocketbase
 *.log

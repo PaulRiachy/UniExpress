@@ -39,94 +39,97 @@ React Native screens + reusable components
        SQLite collections
 ```
 
-The app never imports the PocketBase SDK directly into screens, hooks, components or Context files. Only the `src/services/` layer does.
+The app never imports the PocketBase SDK directly into screens, hooks, components or Context files. Only the `frontend/src/services/` layer does.
 
-## 2. Recommended repository structure
+## 2. Repository structure
 
-This is the **target layout**, not a requirement to create every file on day one. Add files only when a feature is implemented. `pocketbase/` represents the standalone binary's **version-controlled configuration and scripts**, not its executable or live data.
+The Expo project lives in `frontend/` and the standalone PocketBase project lives in `backend/`. Both share this Git repository. Run npm and Expo commands from `frontend/`, and PocketBase commands from `backend/`. The tree includes planned files that will be added as their phases need them.
 
 ```text
 uniexpress/
-├── App.js                         # Application entry: providers + app navigation
-├── app.json                       # Expo application configuration
-├── package.json
-├── package-lock.json
-├── babel.config.js                # Only if required by selected Expo template
 ├── .gitignore
-├── .env.example                   # EXPO_PUBLIC_POCKETBASE_URL placeholder only
-├── .env.local                     # Local nonsecret API URL; gitignored
-├── AGENTS.md                     # Codex instructions stay at the root
-├── assets/                       # Expo starter assets
+├── AGENTS.md
+├── frontend/
+│   ├── App.js
+│   ├── index.js
+│   ├── app.json
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── .env.example
+│   ├── .env.local                 # Local PocketBase URL (ignored)
+│   ├── assets/                    # Expo icons and images
+│   └── src/
+│   │   ├── navigation/
+│   │   │   ├── RootNavigator.js       # Authenticated vs unauthenticated flow
+│   │   │   ├── AuthNavigator.js       # Welcome, Login, Sign Up
+│   │   │   ├── MainTabNavigator.js    # Home, Cart, Orders, Profile tabs
+│   │   │   └── MainStackNavigator.js  # Store, Product, Printing, Checkout, Tracking, Wallet
+│   │   │
+│   │   ├── screens/
+│   │   │   ├── auth/
+│   │   │   │   ├── WelcomeScreen.js
+│   │   │   │   ├── LoginScreen.js
+│   │   │   │   └── SignUpScreen.js
+│   │   │   ├── home/
+│   │   │   │   └── HomeScreen.js
+│   │   │   ├── store/
+│   │   │   │   ├── StoreScreen.js
+│   │   │   │   └── ProductDetailsScreen.js
+│   │   │   ├── printing/
+│   │   │   │   └── PrintingScreen.js
+│   │   │   ├── checkout/
+│   │   │   │   ├── CartScreen.js
+│   │   │   │   └── CheckoutScreen.js
+│   │   │   ├── orders/
+│   │   │   │   ├── OrderTrackingScreen.js
+│   │   │   │   └── OrderHistoryScreen.js
+│   │   │   └── profile/
+│   │   │       ├── ProfileScreen.js
+│   │   │       ├── SavedLocationsScreen.js
+│   │   │       └── WalletScreen.js
+│   │   │
+│   │   ├── components/
+│   │   │   ├── common/                # Loading, ErrorMessage, EmptyState, form controls
+│   │   │   ├── stores/                # StoreCard, OpenClosedBadge
+│   │   │   ├── products/              # ProductCard, QuantitySelector
+│   │   │   ├── cart/                  # CartItem, OrderTotals
+│   │   │   └── orders/                # OrderCard, StatusTimeline, RatingInput
+│   │   │
+│   │   ├── context/
+│   │   │   ├── AuthContext.js          # Signed-in user/auth readiness; sign-in/out actions
+│   │   │   └── CartContext.js          # One-store, in-memory cart and printing jobs
+│   │   │
+│   │   ├── hooks/
+│   │   │   ├── useAuth.js              # Thin AuthContext consumer
+│   │   │   ├── useCart.js              # Thin CartContext consumer
+│   │   │   └── useStoreStatus.js       # Opening-hours display logic
+│   │   │
+│   │   ├── services/
+│   │   │   ├── pocketbase.js           # Sole SDK instance, URL and auth-store setup
+│   │   │   ├── authService.js          # Login, registration, logout, refresh, profile
+│   │   │   ├── catalogService.js       # Stores, product categories/products, hours
+│   │   │   ├── deliveryService.js      # Buildings, slots, saved locations
+│   │   │   ├── pricingService.js       # Fetch price policy; display-only estimates
+│   │   │   ├── orderService.js         # Checkout route, order queries, cancel, rating
+│   │   │   └── walletService.js        # Balance, transactions, demo top-up route
+│   │   │
+│   │   ├── utils/
+│   │   │   ├── validation.js          # Form validation and clear messages
+│   │   │   ├── formatters.js          # Currency, dates, times
+│   │   │   └── calculations.js        # Client estimates only; never trusted at checkout
+│   │   │
+│   │   ├── constants/
+│   │   │   ├── orderStatus.js          # Known status labels/order
+│   │   │   └── categories.js           # UI-only stable category labels if needed
+│   │   │
+│   │   └── assets/
+│   │       ├── images/                # App logo, placeholders, local artwork
+│   │       └── icons/                 # Only locally owned icons if needed
 │
-├── src/
-│   ├── navigation/
-│   │   ├── RootNavigator.js       # Authenticated vs unauthenticated flow
-│   │   ├── AuthNavigator.js       # Welcome, Login, Sign Up
-│   │   ├── MainTabNavigator.js    # Home, Cart, Orders, Profile tabs
-│   │   └── MainStackNavigator.js  # Store, Product, Printing, Checkout, Tracking, Wallet
-│   │
-│   ├── screens/
-│   │   ├── auth/
-│   │   │   ├── WelcomeScreen.js
-│   │   │   ├── LoginScreen.js
-│   │   │   └── SignUpScreen.js
-│   │   ├── home/
-│   │   │   └── HomeScreen.js
-│   │   ├── store/
-│   │   │   ├── StoreScreen.js
-│   │   │   └── ProductDetailsScreen.js
-│   │   ├── printing/
-│   │   │   └── PrintingScreen.js
-│   │   ├── checkout/
-│   │   │   ├── CartScreen.js
-│   │   │   └── CheckoutScreen.js
-│   │   ├── orders/
-│   │   │   ├── OrderTrackingScreen.js
-│   │   │   └── OrderHistoryScreen.js
-│   │   └── profile/
-│   │       ├── ProfileScreen.js
-│   │       ├── SavedLocationsScreen.js
-│   │       └── WalletScreen.js
-│   │
-│   ├── components/
-│   │   ├── common/                # Loading, ErrorMessage, EmptyState, form controls
-│   │   ├── stores/                # StoreCard, OpenClosedBadge
-│   │   ├── products/              # ProductCard, QuantitySelector
-│   │   ├── cart/                  # CartItem, OrderTotals
-│   │   └── orders/                # OrderCard, StatusTimeline, RatingInput
-│   │
-│   ├── context/
-│   │   ├── AuthContext.js          # Signed-in user/auth readiness; sign-in/out actions
-│   │   └── CartContext.js          # One-store, in-memory cart and printing jobs
-│   │
-│   ├── hooks/
-│   │   ├── useAuth.js              # Thin AuthContext consumer
-│   │   ├── useCart.js              # Thin CartContext consumer
-│   │   └── useStoreStatus.js       # Opening-hours display logic
-│   │
-│   ├── services/
-│   │   ├── pocketbase.js           # Sole SDK instance, URL and auth-store setup
-│   │   ├── authService.js          # Login, registration, logout, refresh, profile
-│   │   ├── catalogService.js       # Stores, product categories/products, hours
-│   │   ├── deliveryService.js      # Buildings, slots, saved locations
-│   │   ├── pricingService.js       # Fetch price policy; display-only estimates
-│   │   ├── orderService.js         # Checkout route, order queries, cancel, rating
-│   │   └── walletService.js        # Balance, transactions, demo top-up route
-│   │
-│   ├── utils/
-│   │   ├── validation.js          # Form validation and clear messages
-│   │   ├── formatters.js          # Currency, dates, times
-│   │   └── calculations.js        # Client estimates only; never trusted at checkout
-│   │
-│   ├── constants/
-│   │   ├── orderStatus.js          # Known status labels/order
-│   │   └── categories.js           # UI-only stable category labels if needed
-│   │
-│   └── assets/
-│       ├── images/                # App logo, placeholders, local artwork
-│       └── icons/                 # Only locally owned icons if needed
-│
-├── pocketbase/
+├── backend/
+│   ├── README.md
+│   ├── tests/                     # Node tests with disposable PocketBase
+│   ├── pocketbase.exe             # Local pinned binary (ignored)
 │   ├── pb_migrations/             # Committed schema/access-rule/index migrations
 │   ├── pb_hooks/                  # PocketBase JavaScript server hooks/routes
 │   │   ├── checkout.pb.js         # Verified pricing + atomic order/payment handling
@@ -148,24 +151,25 @@ uniexpress/
     └── test-checklist.md         # Future brief-derived manual tests
 ```
 
-**Physical PocketBase executable:** Download/pin the selected Windows binary separately (e.g. into `pocketbase/` locally) and ignore it in Git. Run PocketBase with a working directory/configuration that loads `pb_migrations` and `pb_hooks`; document the exact startup command after the binary version and layout are confirmed. Do not make undocumented assumptions about where PocketBase finds folders.
+**Physical PocketBase executable:** Put the pinned Windows executable in `backend/` and use the startup commands in [PocketBase setup](pocketbase-setup.md). Its SQLite database and uploads live in `backend/pb_data/`. Git ignores both the executable and local data.
 
 ### Folder responsibilities
 
 | Location | Responsibility / boundary |
 |---|---|
-| `src/screens/` | One screen per task. Display data, collect user input, invoke hooks/services, handle loading and error states. Avoid database queries, long calculations and security rules inside screens. |
-| `src/components/` | Reusable, mostly presentational UI. Accept props and callbacks. No PocketBase imports. |
-| `src/navigation/` | Routes, tab/stack structure, authentication gating, navigation parameters. No backend queries. |
-| `src/services/` | **Only frontend access point** for PocketBase. Centralized SDK calls, query/filter construction, error mapping, custom route requests. Make future backend replacement possible by preserving service interfaces. |
-| `src/context/` | Small cross-screen client state: auth and single-store cart. No replicated backend database. |
-| `src/hooks/` | Reuse simple React behavior; add a hook only when behavior truly repeats. |
-| `src/utils/` | Pure formatting/validation/estimate functions, with no API access or React imports. |
-| `src/constants/` | Stable UI constants, not editable server price tables. |
-| `src/assets/` | Images/icons bundled with Expo. Catalog media may instead come from PocketBase file URLs. |
-| `pocketbase/pb_migrations/` | Versioned schema, indexes, and per-operation access rules. |
-| `pocketbase/pb_hooks/` | Minimum necessary trusted operations. PocketBase JavaScript hook files are not Node/Express middleware. |
-| `pocketbase/seed/` | Version-controlled *synthetic* example data and import guidance. |
+| `frontend/src/screens/` | One screen per task. Display data, collect user input, invoke hooks/services, handle loading and error states. Avoid database queries, long calculations and security rules inside screens. |
+| `frontend/src/components/` | Reusable, mostly presentational UI. Accept props and callbacks. No PocketBase imports. |
+| `frontend/src/navigation/` | Routes, tab/stack structure, authentication gating, navigation parameters. No backend queries. |
+| `frontend/src/services/` | **Only frontend access point** for PocketBase. Centralized SDK calls, query/filter construction, error mapping, custom route requests. Make future backend replacement possible by preserving service interfaces. |
+| `frontend/src/context/` | Small cross-screen client state: auth and single-store cart. No replicated backend database. |
+| `frontend/src/hooks/` | Reuse simple React behavior; add a hook only when behavior truly repeats. |
+| `frontend/src/utils/` | Pure formatting/validation/estimate functions, with no API access or React imports. |
+| `frontend/src/constants/` | Stable UI constants, not editable server price tables. |
+| `frontend/assets/` and optional `frontend/src/assets/` | Images/icons bundled with Expo. Catalog media may instead come from PocketBase file URLs. |
+| `backend/pb_migrations/` | Versioned schema, indexes, and per-operation access rules. |
+| `backend/pb_hooks/` | Minimum necessary trusted operations. PocketBase JavaScript hook files are not Node/Express middleware. |
+| `backend/seed/` | Version-controlled *synthetic* example data and import guidance. |
+| `backend/tests/` | Node checks for the backend and frontend services. Run from the repository root after installing frontend dependencies. |
 
 ## 3. Navigation and required functionality
 
@@ -226,11 +230,11 @@ stores 1 ─── * products
 pricing_rules: active trusted price/fee policy
 ```
 
-**Phase 7 checkpoint (2026-11-14):** AuthContext/useAuth replace the temporary navigation bypass. Auth/profile/location SDK calls stay in services; auth is memory-only. Registration is now enabled by `pocketbase/pb_migrations/1794614400_phase7_registration.js` using existing field validation and protected-input rules, superseding Phase 6 registration locks below. Existing owner rules and protected profile fields remain intact. See [Phase 7 verification](PHASE_7_VERIFICATION.md).
+**Phase 7 checkpoint (2026-11-14):** AuthContext/useAuth replace the temporary navigation bypass. Auth/profile/location SDK calls stay in services; auth is memory-only. Registration is now enabled by `backend/pb_migrations/1794614400_phase7_registration.js` using existing field validation and protected-input rules, superseding Phase 6 registration locks below. Existing owner rules and protected profile fields remain intact. See [Phase 7 verification](PHASE_7_VERIFICATION.md).
 
 ## 5. PocketBase access rules and server-side hooks
 
-**Phase 6 implementation (2026-11-10):** The 14 collections above are implemented in `pocketbase/pb_migrations/` for PocketBase 0.41.1, with versioned synthetic data under `pocketbase/seed/`. Public catalog reads are selected; private records use owner filters. Registration stays locked until Phase 7; authoritative writes stay locked until trusted routes exist. `pricing_rules` includes `is_active` with a unique partial index allowing one active policy. Optional `stores.logo` and `products.image` are URL fields, left empty in the synthetic seed. Existing optional auth-avatar fields are preserved. All relations are single-select and non-cascading. See [schema policies and migration procedure](pocketbase-setup.md) for required fields, indexes, demo schedules, provisional ID validation and explicit staple/duplex/extras decisions. Cross-record business validation remains assigned to the later trusted operations below.
+**Phase 6 implementation (2026-11-10):** The 14 collections above are implemented in `backend/pb_migrations/` for PocketBase 0.41.1, with versioned synthetic data under `backend/seed/`. Public catalog reads are selected; private records use owner filters. Registration stays locked until Phase 7; authoritative writes stay locked until trusted routes exist. `pricing_rules` includes `is_active` with a unique partial index allowing one active policy. Optional `stores.logo` and `products.image` are URL fields, left empty in the synthetic seed. Existing optional auth-avatar fields are preserved. All relations are single-select and non-cascading. See [schema policies and migration procedure](pocketbase-setup.md) for required fields, indexes, demo schedules, provisional ID validation and explicit staple/duplex/extras decisions. Cross-record business validation remains assigned to the later trusted operations below.
 
 **Rules are an authorization layer, not a price calculator.** Define and test all five collection rules (`list`, `view`, `create`, `update`, `delete`) individually. In PocketBase **empty rule = public**, while **locked / `null` = superuser-only**. Never grant a public write rule accidentally.
 
@@ -301,7 +305,7 @@ These can be implemented in `pb_hooks/` using PocketBase's built-in JavaScript `
 - **JavaScript only:** `.js`/`.jsx` if needed; do not add TypeScript, new libraries or architectural patterns without an explicit decision.
 - **Files/components:** PascalCase React screens/components/navigation/providers (`HomeScreen.js`, `StoreCard.js`, `AuthContext.js`); camelCase functions, hooks, services and utilities (`useCart.js`, `orderService.js`, `formatCurrency`).
 - **PocketBase:** lowercase `snake_case` collections and stored fields (`order_items`, `price_cents`); `pb_hooks/*.pb.js` for server scripting; migration files follow PocketBase's generated naming conventions.
-- **Services:** service method names are verbs (`getStores`, `getOrder`, `checkout`, `cancelOrder`); provide a consistent interface and normalized errors. Use the SDK from **only** `src/services/`.
+- **Services:** service method names are verbs (`getStores`, `getOrder`, `checkout`, `cancelOrder`); provide a consistent interface and normalized errors. Use the SDK from **only** `frontend/src/services/`.
 - **Navigation:** named routes and matching screen components; keep route names consistent and avoid direct navigation nesting assumptions inside reusable components.
 - **Data:** pass IDs across navigation, fetch details through services; do not store secrets or rely on full stale objects in navigation params.
 - **UI:** functional components, Hooks, `FlatList`; basic built-in React Native components. Keep screens focused, small and readable; extract shared components only when reused or substantively long.

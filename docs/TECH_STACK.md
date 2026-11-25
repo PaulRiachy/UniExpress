@@ -20,6 +20,8 @@
 
 **Not in the initial stack:** MongoDB Atlas, Mongoose, Express/Node backend, AsyncStorage for application data, Expo Router, Redux, Zustand, Firebase, Docker, Android Studio, or a payment gateway. Node.js **is** required on the development computer for Expo/npm, but not as a custom application server.
 
+Run frontend commands from `frontend/` and PocketBase commands from `backend/`. From a fresh checkout, run `npm.cmd ci` in `frontend/` before starting Expo. See [PocketBase setup](pocketbase-setup.md) for the pinned executable and database commands.
+
 ## 2. Required software (Windows)
 
 1. **Node.js LTS** (includes npm; install from https://nodejs.org/). Use the LTS version supported by the selected Expo SDK.
@@ -33,7 +35,7 @@
 
 ## 3. Frontend dependencies
 
-Install **later, inside the Expo project**, not during documentation/setup review:
+Install **later, inside the `frontend/` Expo project**, not during documentation/setup review:
 
 | Package                          | Required?                                          | Purpose                                                                                                           |
 | -------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -64,7 +66,7 @@ Prefer `npx expo install` for Expo/native packages so versions match the chosen 
 
 **Phase 4 installed versions (2026-11-05):** React Navigation native 7.5.1, native-stack 7.21.0, bottom-tabs 7.21.0; react-native-screens 4.30.1 and react-native-safe-area-context 5.11.1. These packages were already installed when Phase 4 implementation began; no dependency files were changed during that task. Expo dependency validation and Expo Doctor (20/20) passed. See `docs/PHASE_4_VERIFICATION.md` for navigation checks and pending device tests.
 
-**Phase 5 checkpoint (2026-11-08):** PocketBase JavaScript SDK 0.28.2 was already installed. `src/services/pocketbase.js` now owns the sole SDK client with a memory-only store and an abortable, eight-second health check. Home consumes only the service function for a temporary connectivity indicator. No new dependencies, collections or authentication features were added. PC loopback/LAN and real SDK health checks passed. On 2026-11-10 the user confirmed Phase 5 completed and the physical phone connects to PocketBase 0.41.1. See [Phase 5 verification](PHASE_5_VERIFICATION.md).
+**Phase 5 checkpoint (2026-11-08):** PocketBase JavaScript SDK 0.28.2 was already installed. `frontend/src/services/pocketbase.js` now owns the sole SDK client with a memory-only store and an abortable, eight-second health check. Home consumes only the service function for a temporary connectivity indicator. No new dependencies, collections or authentication features were added. PC loopback/LAN and real SDK health checks passed. On 2026-11-10 the user confirmed Phase 5 completed and the physical phone connects to PocketBase 0.41.1. See [Phase 5 verification](PHASE_5_VERIFICATION.md).
 
 **Current Phase 6 checkpoint (2026-11-10):** The documented collections, access rules, migrations and synthetic sample data are implemented and applied locally. Integration tests use PocketBase 0.41.1 and Node built-ins; no new dependencies. See [Phase 6 verification](PHASE_6_VERIFICATION.md) and [migration/seed procedures](pocketbase-setup.md).
 
@@ -73,7 +75,7 @@ Prefer `npx expo install` for Expo/native packages so versions match the chosen 
 ## 4. PocketBase setup and integration
 
 - Use the downloaded **PocketBase Windows binary**, with a local `pb_data` directory and dashboard. The app communicates directly with the PocketBase server using the SDK and its REST APIs.
-- Start it locally from the executable's directory (example):
+- Start it locally from `backend/` (example):
 
   ```powershell
   .\pocketbase.exe serve
@@ -83,8 +85,8 @@ Prefer `npx expo install` for Expo/native packages so versions match the chosen 
   ```
 
 - Create the first **superuser** through the initial setup flow; do not use superuser credentials in the mobile app.
-- For testing on a phone, **`localhost` / `127.0.0.1` inside the phone means the phone**, not your PC. Configure PocketBase to listen on a LAN-reachable interface (for example `--http=0.0.0.0:8090`, after checking `serve --help`), allow the necessary private-network Windows Firewall connection, and point the SDK to `http://<PC_LAN_IP>:8090`. Test in the phone's browser first. Keep this development endpoint on a trusted network only.
-- Store the **nonsecret** backend URL in a local Expo environment variable, e.g. `EXPO_PUBLIC_POCKETBASE_URL=http://192.168.x.x:8090`. `EXPO_PUBLIC_` values are visible in the app bundle: never place credentials, signing keys or superuser tokens there.
+- For testing on a phone, use the PC’s Wi-Fi IPv4 address. Bind PocketBase to that address with `--http=<PC_LAN_IP>:8090`, allow the necessary private-network Windows Firewall connection, and point the SDK to `http://<PC_LAN_IP>:8090`. Test `/api/health` in the phone browser first. Keep this development endpoint on a trusted private network.
+- Store the **nonsecret** backend URL in `frontend/.env.local`, e.g. `EXPO_PUBLIC_POCKETBASE_URL=http://192.168.x.x:8090`. `EXPO_PUBLIC_` values are visible in the app bundle: never place credentials, signing keys or superuser tokens there.
 - The schema should cover **users, stores, products, buildings, delivery slots, orders/order items, wallet transactions, saved delivery locations and ratings**, as needed by the brief. Minimum dataset in the brief: **4 stores, 25 products, 6 buildings, 5 delivery slots**. Plan seed/import data and commit safe schema migrations (`pb_migrations`); **never commit `pb_data`**.
 - The printing flow in the brief uses a **simulated document name**, not actual file upload. Do not add document-picker/upload dependencies unless that requirement changes.
 - Local PocketBase data lives on the developer PC; for multi-device/remote demonstrations choose a reachable **hosted HTTPS PocketBase instance** later. Hosting provider, domain and backup policy are **undecided**. PocketBase versions prior to 1.0 may include breaking changes; record and pin a tested backend version.
@@ -93,8 +95,8 @@ Prefer `npx expo install` for Expo/native packages so versions match the chosen 
 ## 5. Physical phone testing (Windows + Expo Go)
 
 1. Put the Windows PC and phone on the **same Wi-Fi** (avoid isolated guest Wi-Fi/VPN). Install a compatible Expo Go version.
-2. Start PocketBase, ensure the phone can reach `http://<PC_LAN_IP>:8090/api/`, and confirm that Windows Firewall permits the development connection.
-3. **After an Expo app exists**, open its folder in VS Code and run `npx expo start`.
+2. Start PocketBase from `backend/`, ensure the phone can reach `http://<PC_LAN_IP>:8090/api/health`, and confirm that Windows Firewall permits the development connection.
+3. **After an Expo app exists**, run `npm.cmd start` from `frontend/`.
 4. On **Android**, scan the terminal QR code using Expo Go. On **iPhone**, use the camera; current Expo instructions may require the same Expo account signed in on CLI and device.
 5. Verify login, store/menu loading, printing price calculation, single-store cart, opening hours, delivery-slot cutoff, minimum-order/delivery fee, insufficient-wallet rejection, simulated status tracking, order history and logout.
 6. If Metro cannot connect over LAN, try `npx expo start --tunnel` (a fallback for the **Expo app bundle**, not a tunnel for PocketBase). PocketBase still needs a phone-reachable API address. Test with screen locked/unlocked and app restarted.

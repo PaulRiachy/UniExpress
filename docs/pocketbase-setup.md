@@ -5,27 +5,45 @@
 
 Use the pinned **PocketBase 0.41.1** executable and Node.js already required by Expo. No extra framework, SDK, credentials file or database server is needed to migrate or test the schema.
 
+If you are updating a checkout from before the folder split, stop PocketBase and move your ignored executable and `pb_data/` from the old `pocketbase/` directory into `backend/` before the first launch there. Keep the whole data directory together, including any uploads and backups. Move the root `.env.local` to `frontend/.env.local` and install frontend dependencies with `npm.cmd ci` from `frontend/`. Check the destination first if it already has a local database or environment file.
+
 ## Apply on a teammate's machine or an existing local database
 
-1. Stop the PocketBase server before a planned migration and take a private backup of the full `pocketbase/pb_data/` directory (including uploaded files). Keep backups outside version control. Preserve the existing executable and `.env.local`; neither belongs in Git.
+1. Stop the PocketBase server before a planned migration and take a private backup of the full `backend/pb_data/` directory (including uploaded files). Keep backups outside version control. Preserve the existing executable and `frontend/.env.local`; neither belongs in Git.
 2. From the repository root:
 
    ```powershell
-   Set-Location pocketbase
+   Set-Location backend
    .\pocketbase.exe --version
    .\pocketbase.exe migrate up --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false
-   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false --http=0.0.0.0:8090
+   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false --http=127.0.0.1:8090
    ```
 
-   The **working directory must be `pocketbase/`** because the sample-data migration loads `./seed/*.json`. Bind to the LAN only on a trusted private network. `--automigrate=false` disables generated dashboard-change migrations, not execution of pending application migrations. Restart an already-running server after applying migrations so it refreshes cached collections.
+   Run from `backend/` because the sample-data migration loads `./seed/*.json`. `--automigrate=false` disables generation of dashboard-change migrations. Pending application migrations may still run at startup. Restart an already-running server after applying migrations so it refreshes cached collections.
 3. Open the PC dashboard at `http://127.0.0.1:8090/_/` using your existing local superuser. On a new installation, use the local initial setup flow. Never paste credentials into mobile code, migrations, seed JSON or tracked documentation.
 4. Verify 14 application collections, the seed counts below, and the collection API rules. The migration is the schema source of truth; no manual collection creation or public-write rule changes are required.
 
+## Expo Go connection checklist
+
+The local setup command above listens on `127.0.0.1` for desktop use. For Expo Go on a phone, PocketBase needs to listen on the PC's Wi-Fi address. If localhost returns HTTP 200 but the Wi-Fi address refuses or times out, check the listener before changing app code.
+
+1. Put the phone and PC on the same trusted private Wi-Fi. Run `ipconfig` and take the IPv4 address from the active Wi-Fi adapter. Recheck it after switching networks. Ignore VPN and virtual adapter addresses.
+2. Stop the desktop PocketBase process if it is already running. Start PocketBase from `backend/` with the current Wi-Fi address and the existing local database.
+
+   ```powershell
+   $lanIp = Read-Host 'PC Wi-Fi IPv4 address'
+   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false --http="${lanIp}:8090"
+   ```
+
+3. In another terminal, run `netstat -ano -p tcp | Select-String ':8090.*LISTENING'`. Confirm that the Wi-Fi address is listening. Set `EXPO_PUBLIC_POCKETBASE_URL` in `frontend/.env.local` to `http://<PC_WIFI_IPV4>:8090` using that same address.
+4. Open `http://<PC_WIFI_IPV4>:8090/api/health` on the PC and in the phone's browser. A localhost health check or a passing disposable test cannot verify this connection. If the PC succeeds and the phone fails, check the shared Wi-Fi, client isolation, VPN, and Windows Firewall's private-network access for PocketBase.
+5. Start Metro with `npm.cmd start` from `frontend/`. If the URL changed, stop the old Metro process first. Reload Expo Go, then use Home's **Check connection** and refresh the catalog.
+
 ## Migrations and repeatable seed import
 
-`pocketbase/pb_migrations/1794268800_phase6_collections.js` creates the schema and configures the default empty `users` auth collection. It refuses to overwrite any existing application collection and refuses to alter a populated users collection. If it reports a conflict, keep the backup and prepare a reviewed additive migration for that database; do not delete its collections or users to make the import work.
+`backend/pb_migrations/1794268800_phase6_collections.js` creates the schema and configures the default empty `users` auth collection. It refuses to overwrite any existing application collection and refuses to alter a populated users collection. If it reports a conflict, keep the backup and prepare a reviewed additive migration for that database; do not delete its collections or users to make the import work.
 
-`pocketbase/pb_migrations/1794268801_phase6_sample_data.js` imports the versioned synthetic JSON in `pocketbase/seed/` in relation order. It runs through the PocketBase record validation APIs in the migration transaction. It rejects conflicting seed IDs or unique keys rather than overwriting data. Failed pending migrations roll back as a transaction. This behavior is tested for an existing catalog conflict.
+`backend/pb_migrations/1794268801_phase6_sample_data.js` imports the versioned synthetic JSON in `backend/seed/` in relation order. It runs through the PocketBase record validation APIs in the migration transaction. It rejects conflicting seed IDs or unique keys rather than overwriting data. Failed pending migrations roll back as a transaction. This behavior is tested for an existing catalog conflict.
 
 `migrate up` applies each migration once. Repeating it is a no-op and preserves later catalog edits. Do not edit the applied seed JSON or delete migration-history entries to reseed. Add a new migration for future changes. To reproduce the original demo data, apply the same migrations to a **new, separate database**. Do not clear the current `pb_data` directory.
 
@@ -33,9 +51,9 @@ These migrations intentionally refuse `migrate down`: dropping a collection or d
 
 | Source | Imported records |
 |---|---|
-| `pocketbase/seed/catalog.json` | 4 stores, 28 daily-hours records, 4 product categories, 25 products |
-| `pocketbase/seed/campus.json` | 6 buildings, 5 delivery slots |
-| `pocketbase/seed/pricing.json` | 1 active pricing policy |
+| `backend/seed/catalog.json` | 4 stores, 28 daily-hours records, 4 product categories, 25 products |
+| `backend/seed/campus.json` | 6 buildings, 5 delivery slots |
+| `backend/seed/pricing.json` | 1 active pricing policy |
 
 All records are fabricated demo data. The Printing Office uses its future simulated printing form, so no invented physical printing product is needed among the 25 products. Logos and image URLs are optional and left empty. No user accounts, passwords, wallets, orders, transactions or ratings are seeded into the application database.
 
@@ -64,12 +82,14 @@ Superusers are trusted administrators and can bypass collection API rules. There
 
 ## Run the reproducible integration suite
 
-From the repository root:
+From the repository root, after installing dependencies in `frontend/`:
 
 ```powershell
-node pocketbase/tests/verify-phase6.cjs
+node backend/tests/verify-service-errors.cjs
+node backend/tests/verify-phase6.cjs
+node backend/tests/verify-phase8.cjs
 ```
 
-The suite uses Node built-ins and the pinned executable, creates fresh OS-temporary databases, generates temporary random credentials, tests real HTTP requests as anonymous/owner/unrelated users, stops its private loopback server and removes its temporary data. It does not access the app's `.env.local` or current `pb_data`, and never logs credentials. It validates seed counts, field rules, uniqueness, all relation targets, access restrictions, migration repeatability and preservation on schema conflict.
+The integration suites use Node built-ins and the pinned executable, creates fresh OS-temporary databases, generates temporary random credentials, tests real HTTP requests as anonymous/owner/unrelated users, stops its private loopback server and removes its temporary data. It does not access the app's `frontend/.env.local` or current `pb_data`, and never logs credentials. It validates seed counts, field rules, uniqueness, all relation targets, access restrictions, migration repeatability and preservation on schema conflict.
 
 See [Phase 6 verification](PHASE_6_VERIFICATION.md) for the actual results and remaining local review checkpoint. Official references: [migrations](https://pocketbase.io/docs/js-migrations/), [collection APIs](https://pocketbase.io/docs/js-collections/), [access rules](https://pocketbase.io/docs/api-rules-and-filters/).

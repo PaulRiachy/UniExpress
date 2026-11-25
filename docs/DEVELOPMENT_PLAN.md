@@ -17,7 +17,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 - The original brief requests AsyncStorage, while the approved project architecture specifies an in-memory cart and PocketBase persistence. The PocketBase choice is approved; record whether the instructor's approval explicitly covers replacing AsyncStorage in the existing project requirement notes if this has not been documented already. **Do not delay implementation solely to reapprove PocketBase.**
 - Implement **one phase at a time**. A phase is complete only when its checklist passes, the app still starts, and the change is committed.
 
-**Definitions:** `src/` is the mobile source tree; `pocketbase/` contains versioned migrations/hooks/seed data, **not committed database files or binaries**. Folder names and service boundaries must match `docs/ARCHITECTURE.md`. Create files only as their phase needs them.
+**Definitions:** `frontend/` is the Expo project, with mobile source in `frontend/src/`. `backend/` contains PocketBase migrations, seeds, tests and future hooks. Its local database and executable are ignored by Git. Folder names and service boundaries must match `docs/ARCHITECTURE.md`. Create files only as their phase needs them.
 
 ## 2. Phase-by-phase roadmap
 
@@ -52,7 +52,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 1. Create an **empty** GitHub repository named `uniexpress` (no generated README or template files to conflict with Expo initialization).
 2. Clone it locally or create a local Git repository; open the **repository root** in VS Code.
 3. Keep `AGENTS.md` at the **repository root**. Put `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, and `docs/Project_CampusGo_Campus_Delivery.pdf` under `docs/` so Codex can consult them.
-4. Add or review `.gitignore`: exclude `node_modules/`, `.expo/`, `.env`, `.env.*` (but not `.env.example`), `pocketbase/pb_data/`, the PocketBase executable, local logs, and private test data. Do not commit tokens or credentials.
+4. Add or review `.gitignore`: exclude `node_modules/`, `.expo/`, `.env`, `.env.*` (but not `.env.example`), `backend/pb_data/`, the PocketBase executable, local logs, and private test data. Do not commit tokens or credentials.
 5. Commit the documentation and repository baseline; use small, meaningful commits thereafter.
 
 **Expected result:** A clean GitHub repository with authoritative project instructions.
@@ -74,7 +74,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 **Main tasks**
 
-1. From the empty `uniexpress/` repository root, initialize Expo using the compatible **JavaScript `blank`** template (see commands in §3). Use `--no-agents-md` if supported so Expo does not generate a competing `AGENTS.md`.
+1. For a brand-new repository, initialize Expo in `frontend/` using the compatible **JavaScript `blank`** template (see commands in §3). Use `--no-agents-md` if supported so Expo does not generate a competing `AGENTS.md`.
 2. Confirm `App.js`, `app.json`, `package.json`, and the lockfile are present. Set the display name to **UniExpress**.
 3. Start Metro with `npx expo start`; open the app in Expo Go on the phone.
 4. Run `npx expo install --check` and `npx expo-doctor@latest`; address relevant compatibility problems before adding features.
@@ -99,7 +99,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 **Main tasks**
 
 1. Install React Navigation core, native stack, bottom tabs, and Expo-compatible native prerequisites.
-2. Add `src/navigation/` and small placeholder screens under `src/screens/` **as needed**, following `docs/ARCHITECTURE.md`.
+2. Add `frontend/src/navigation/` and small placeholder screens under `frontend/src/screens/` **as needed**, following `docs/ARCHITECTURE.md`.
 3. Configure `App.js`, `RootNavigator.js`, `AuthNavigator.js`, `MainTabNavigator.js`, and `MainStackNavigator.js` without introducing Expo Router.
 4. Make navigation between Welcome/Login/Sign Up and main Home/Cart/Orders/Profile tabs work with provisional UI; add detail navigation paths for Store, Product, Printing, Checkout, Tracking, and Wallet.
 5. Introduce only minimal reusable common UI components and safe-area handling.
@@ -123,11 +123,11 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 **Main tasks**
 
-1. Place the downloaded Windows binary locally under `pocketbase/` (or a documented separate local location); **ignore the binary and `pb_data/` in Git**.
+1. Place the downloaded Windows binary locally under `backend/` (or a documented separate local location); **ignore the binary and `pb_data/` in Git**.
 2. Start PocketBase, create the initial **superuser through the local setup flow**, and confirm the dashboard and `/api/health` endpoint.
 3. For phone testing, check PocketBase's version-specific `serve --help`, bind to the development PC's LAN interface (for example `--http=0.0.0.0:8090`), and allow trusted private-network firewall access.
-4. Add `.env.example` with `EXPO_PUBLIC_POCKETBASE_URL=`; set the actual PC LAN URL in gitignored `.env.local`. Do not put secrets in any `EXPO_PUBLIC_` variable.
-5. Add the **one SDK client** in `src/services/pocketbase.js` and a tiny service-level health/read check. Screens must not import `pocketbase` directly.
+4. Add `frontend/.env.example` with `EXPO_PUBLIC_POCKETBASE_URL=` and set the PC LAN URL in gitignored `frontend/.env.local`. Do not put secrets in any `EXPO_PUBLIC_` variable.
+5. Add the **one SDK client** in `frontend/src/services/pocketbase.js` and a tiny service-level health/read check. Screens must not import `pocketbase` directly.
 
 **Expected result:** Both PC and phone can reach the local PocketBase API, without an Express server.
 
@@ -151,7 +151,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 1. Follow `docs/ARCHITECTURE.md` to add only the required PocketBase collections: `users` (auth), `stores`, `store_hours`, `product_categories`, `products`, `buildings`, `delivery_slots`, `saved_locations`, `pricing_rules`, `orders`, `order_items`, `wallets`, `wallet_transactions`, `ratings`.
 2. Define important fields, relation targets, required values, uniqueness, indexes, and admin/user access rules. Use **integer cents** for money.
-3. Commit generated/checked `pocketbase/pb_migrations/`; create repeatable **synthetic** seed files under `pocketbase/seed/` with at least 4 stores, 25 products, 6 buildings, and 5 delivery slots.
+3. Commit generated/checked `backend/pb_migrations/`; create repeatable **synthetic** seed files under `backend/seed/` with at least 4 stores, 25 products, 6 buildings, and 5 delivery slots.
 4. Seed the four named services: **Cafeteria, Coffee Corner, Bookstore & Stationery, Printing Office**. Include prices, stock flags, preparation times, opening hours, building codes, and class-break windows.
 5. Define demo pricing policy: minimum subtotal **$2.00**; delivery **$0.50** if subtotal is below **$10.00**, otherwise free; B&W **$0.05/page**, color **$0.25/page**, spiral binding **+$1.50**. Explicitly decide and record any unspecified extras/duplex/staple charges before coding them.
 6. Test read/write rules with anonymous, owner, and unrelated-user requests. Restrict direct client mutations of wallet balances, orders, order status, and transaction records.
@@ -204,7 +204,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 **Data constraints:** Read-only inspection of the actual database and Phase 6 migrations confirmed URL media, Sunday=0 `HH:mm` hours, four categories, no product `sort_order`/category active flag, 25 products (including the out-of-stock Ruler), no Printing Office products and no wallet records. All `options_json` values are `[]`; the existing policy expressly defers sizes/paid extras pending agreement. The UI handles absent/empty options and reports unsupported nonempty configurations as unavailable rather than inventing choices or prices. Populated option selection/pricing needs an agreed and versioned data contract if required for acceptance. Slots have no date/day/calendar fields, so Home shows today's next unstarted active window as a candidate, or “No later slot today”; checkout will validate calendar/preparation/eligibility in Phase 10.
 
-**Verified checks (2026-11-17):** `node pocketbase/tests/verify-phase8.cjs` passes deterministic Beirut winter/summer/boundary/day-rollover and three device-timezone checks, search/filter/grouping/cents/quantity checks, all six catalog services against disposable PocketBase, inactive/out-of-stock behavior, fresh backend changes, owner/missing/zero/funded wallet reads, and network/server shutdown/restart recovery. Existing `verify-service-errors.cjs` and `verify-phase6.cjs` pass (234 API assertions plus service/auth/profile/location regressions). Android/iOS export, online Expo dependency validation and Expo Doctor (20/20) pass. JavaScript parsing and `git diff --check` pass. Initial PowerShell `npx.ps1` and restricted-network attempts failed; `.cmd` commands and network-enabled read-only checks succeeded. See [Phase 8 implementation and verification report](PHASE_8_VERIFICATION.md) for files, queries and pending phone tests.
+**Verified checks (2026-11-17):** `node backend/tests/verify-phase8.cjs` passes deterministic Beirut winter/summer/boundary/day-rollover and three device-timezone checks, search/filter/grouping/cents/quantity checks, all six catalog services against disposable PocketBase, inactive/out-of-stock behavior, fresh backend changes, owner/missing/zero/funded wallet reads, and network/server shutdown/restart recovery. Existing `verify-service-errors.cjs` and `verify-phase6.cjs` pass (234 API assertions plus service/auth/profile/location regressions). Android/iOS export, online Expo dependency validation and Expo Doctor (20/20) pass. JavaScript parsing and `git diff --check` pass. Initial PowerShell `npx.ps1` and restricted-network attempts failed; `.cmd` commands and network-enabled read-only checks succeeded. See [Phase 8 implementation and verification report](PHASE_8_VERIFICATION.md) for files, queries and pending phone tests.
 
 **Acceptance status:** Implemented for the current seeded catalog; final Phase 8 acceptance remains pending physical Expo Go checks, including visual layout, input focus, navigation/back, background/resume, phone connectivity and Phase 7 UI regressions. Populated sizes/extras are neither implemented nor verified because their backend contract remains undefined. No commit was created. Complete this checkpoint before starting Phase 9.
 
@@ -227,6 +227,12 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 - [x] Catalog/chip/grouped-product views use `FlatList`; network failure/recovery and health checks pass service tests. Phone error/retry check pending.
 
 **Proceed when:** Catalog browsing is stable without local hard-coded replacement datasets.
+
+**Repository layout checkpoint (2026-11-18):** Before Phase 9, the Expo project moved to `frontend/` and PocketBase moved to `backend/`. The move preserved the local database, backups and Expo environment file. Expo loads its configuration from `frontend/`, and backend integration tests import frontend services from the new path. The Android/iOS exports and all three backend test scripts passed from the new layout, including 234 existing API assertions. Physical Expo Go verification is still pending. See [repository architecture](ARCHITECTURE.md) and [PocketBase setup](pocketbase-setup.md) for the current paths and startup commands.
+
+**Frontend writing style checkpoint (2026-11-24):** The existing Expo source follows the instructor's component layout, named handlers, multiline JSX, and local styles. `frontend/AGENTS.md` records the conventions for future work. The formatting check, Android and iOS Expo exports, existing service and integration tests, and a render check for the extracted Home summary passed. Keyboard behavior and navigation still need confirmation on a phone. Phase 9 remains next.
+
+The [UniExpress React Native style guide](../REACT_NATIVE_STYLE_GUIDE.md) applies these conventions to this app's routes, data boundaries, and coursework goals. [Frontend instructions](../frontend/AGENTS.md) point to the guide for future edits.
 
 ### Phase 9 — Implement the cart and simulated printing service
 
@@ -261,7 +267,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 1. Build `CheckoutScreen.js`, `deliveryService.js`, `pricingService.js`, `orderService.js`, `walletService.js`, and `WalletScreen.js`.
 2. Let users choose a seeded building, required room number, a valid **future class-break slot**, and **wallet** or **simulated cash**. Disable slots already passed or too close to the store's preparation time.
 3. Show a checkout estimate but send only cart item IDs/options or print specifications, location, slot/date, payment method, and a unique request identifier to PocketBase—**never trust client-supplied prices or user IDs**.
-4. Implement a small authenticated `pocketbase/pb_hooks/checkout.pb.js` route to recalculate prices and validate stock, one-store rule, printing limits, store opening hours, preparation lead time, slot, minimum subtotal, fee, and wallet sufficiency. Create the order/items and wallet deduction/transaction **atomically**, with duplicate-submission protection.
+4. Implement a small authenticated `backend/pb_hooks/checkout.pb.js` route to recalculate prices and validate stock, one-store rule, printing limits, store opening hours, preparation lead time, slot, minimum subtotal, fee, and wallet sufficiency. Create the order/items and wallet deduction/transaction **atomically**, with duplicate-submission protection.
 5. Implement a tightly scoped **demo top-up** route and an authorized order cancellation/refund route (cancel only in `received` status). Only server code writes wallet balances, transactions, order totals, and status. Use PocketBase server APIs supported by the **pinned version**.
 6. On success clear the cart, show confirmation, refresh wallet/order data; on failure retain the cart and show an actionable message.
 
@@ -329,9 +335,9 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 **Project complete when:** The entire demo works from a fresh app launch with the documented setup.
 
-## 3. Exact first steps in VS Code (Windows / PowerShell)
+## 3. Windows setup
 
-**Recommended order:** Initialize Expo in an **empty** GitHub repository first, then copy the documentation. This avoids the initializer conflicting with preexisting root files or generating its own `AGENTS.md`.
+For an existing checkout, run `npm.cmd ci` inside `frontend/`, copy `frontend/.env.example` to `frontend/.env.local` if needed, and run `npm.cmd start` from `frontend/`. Start PocketBase from `backend/` in a separate terminal using [PocketBase setup](pocketbase-setup.md). The initialization steps below apply to a new project.
 
 ### A. Verify tools
 
@@ -358,14 +364,16 @@ code .
 Within that empty repository, run the Expo JavaScript blank template (after checking its current SDK compatibility with Expo Go):
 
 ```powershell
-npx create-expo-app@latest . --template blank --no-agents-md
+npx.cmd create-expo-app@latest frontend --template blank --no-agents-md
 ```
 
 `blank` is intentional: the Expo default includes **Expo Router and TypeScript**, which are not in this architecture. If the current installer or SDK/Expo Go pairing differs, stop and select the compatible **blank JavaScript template**, not the default. `--no-agents-md` prevents a generated instructions file; if the CLI does not accept it, review its help and ensure the custom root `AGENTS.md` is not overwritten.
 
-Now copy `AGENTS.md` to the repo root. Put the project references at `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, and `docs/Project_CampusGo_Campus_Delivery.pdf`. Merge the Expo `.gitignore` with the extra PocketBase and environment ignore rules from Phase 2. Ask Codex to **read the documents before editing**.
+Now copy `AGENTS.md` to the repo root. Put the project references at `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, and `docs/Project_CampusGo_Campus_Delivery.pdf`. Keep the root ignore rules for PocketBase data, and apply the Expo ignore rules to generated files inside `frontend/`. Ask Codex to **read the documents before editing**.
 
 ### C. First Expo run, before adding features
+
+Run these commands from `frontend/`.
 
 ```powershell
 npx expo install --check
@@ -388,8 +396,8 @@ Do not install AsyncStorage, Expo Router, a UI framework, or an extra state libr
 
 ### E. Prepare PocketBase for the first connection test
 
-1. Download the chosen PocketBase Windows binary, pin its version, and place it locally in the designated `pocketbase/` location; do not commit it or its data.
-2. In a **separate PowerShell terminal**, from the executable's directory:
+1. Download the chosen PocketBase Windows binary, pin its version, and place it locally in the designated `backend/` location; do not commit it or its data.
+2. In a **separate PowerShell terminal**, from `backend/`:
 
    ```powershell
    .\pocketbase.exe --version
@@ -407,13 +415,13 @@ Do not install AsyncStorage, Expo Router, a UI framework, or an extra state libr
    ipconfig  # Find the PC's IPv4 address on the same Wi-Fi as the phone.
    ```
 
-5. Create `.env.example` containing `EXPO_PUBLIC_POCKETBASE_URL=`. In **gitignored** `.env.local`, set:
+5. Create `frontend/.env.example` containing `EXPO_PUBLIC_POCKETBASE_URL=`. In **gitignored** `frontend/.env.local`, set:
 
    ```dotenv
    EXPO_PUBLIC_POCKETBASE_URL=http://<PC_LAN_IP>:8090
    ```
 
-6. The frontend connection test comes next in **Phase 5** through `src/services/pocketbase.js`. The app must **not** use `localhost` to reach the PC from a phone.
+6. The frontend connection test comes next in **Phase 5** through `frontend/src/services/pocketbase.js`. The app must **not** use `localhost` to reach the PC from a phone.
 
 ### F. Commit the known-good baseline
 
@@ -430,7 +438,7 @@ If the clone uses another current branch name, rename it to `main` before pushin
 
 Copy this into the Codex panel **after** the empty Expo app runs and `AGENTS.md` is present:
 
-> Read `AGENTS.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, and `docs/Project_CampusGo_Campus_Delivery.pdf` first. We are implementing **Phase 4 only**. Set up React Navigation with the planned auth stack, main tab navigator, and main stack navigator using JavaScript and simple placeholder screens. Follow the documented `src/` structure. Do not add PocketBase collections, checkout, or other features yet. Keep Expo Go running. After editing, list changed files, commands/tests run, remaining issues, and the next checkpoint.
+> Read `AGENTS.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, and `docs/Project_CampusGo_Campus_Delivery.pdf` first. We are implementing **Phase 4 only**. Set up React Navigation with the planned auth stack, main tab navigator, and main stack navigator using JavaScript and simple placeholder screens. Follow the documented `frontend/src/` structure. Do not add PocketBase collections, checkout, or other features yet. Keep Expo Go running. After editing, list changed files, commands/tests run, remaining issues, and the next checkpoint.
 
 ## 5. Documentation ownership and decision checkpoints
 

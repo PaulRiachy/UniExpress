@@ -1,5 +1,7 @@
 # Phase 8 — Home, campus stores and product browsing
 
+Repository paths now use `frontend/` and `backend/`. Run Expo commands from `frontend/` and backend test commands from the repository root. Test results below record the original phase.
+
 Implemented 2026-11-17 for the current PocketBase dataset. **Final acceptance is pending Expo Go testing and resolution of populated product options if those are required. Phase 9 has not started.** No commit was created.
 
 ## Functionality
@@ -16,18 +18,18 @@ Implemented 2026-11-17 for the current PocketBase dataset. **Final acceptance is
 
 | Location | Files |
 |---|---|
-| Services | `src/services/catalogService.js`, `src/services/walletService.js` |
-| Shared UI | `src/components/common/CatalogFeedback.js`, `CatalogImage.js`, `FilterChips.js` |
-| Store/product UI | `src/components/stores/StoreCard.js`, `OpenClosedBadge.js`; `src/components/products/ProductCard.js`, `QuantitySelector.js` |
-| Hook/utilities | `src/hooks/useStoreStatus.js`; `src/utils/campusTime.js`, `catalog.js`, `formatters.js` |
-| Verification | `pocketbase/tests/verify-phase8.cjs`, this report |
+| Services | `frontend/src/services/catalogService.js`, `frontend/src/services/walletService.js` |
+| Shared UI | `frontend/src/components/common/CatalogFeedback.js`, `CatalogImage.js`, `FilterChips.js` |
+| Store/product UI | `frontend/src/components/stores/StoreCard.js`, `OpenClosedBadge.js`; `frontend/src/components/products/ProductCard.js`, `QuantitySelector.js` |
+| Hook/utilities | `frontend/src/hooks/useStoreStatus.js`; `frontend/src/utils/campusTime.js`, `catalog.js`, `formatters.js` |
+| Verification | `backend/tests/verify-phase8.cjs`, this report |
 
 ## Files modified
 
-- `src/screens/home/HomeScreen.js`
-- `src/screens/store/StoreScreen.js`
-- `src/screens/store/ProductDetailsScreen.js`
-- `src/services/deliveryService.js` — added read-only delivery-slot retrieval; existing locations/building functions preserved.
+- `frontend/src/screens/home/HomeScreen.js`
+- `frontend/src/screens/store/StoreScreen.js`
+- `frontend/src/screens/store/ProductDetailsScreen.js`
+- `frontend/src/services/deliveryService.js` — added read-only delivery-slot retrieval; existing locations/building functions preserved.
 - `docs/DEVELOPMENT_PLAN.md` — implementation, results, limitations and pending acceptance.
 
 No dependency, schema, seed, auth, navigation or theme changes. `ARCHITECTURE.md` and `TECH_STACK.md` did not need updates because the implementation follows their existing layout, documented hook and approved stack.
@@ -79,13 +81,13 @@ Home performs one store request including daily hours, one wallet request and on
 
 | Check | Result |
 |---|---|
-| `node pocketbase/tests/verify-phase8.cjs` | Passed: real services against disposable PocketBase; four stores, 25 products, all six catalog methods, reverse/nested relation expansion, inactive filtering, stock visibility, fresh prices, empty/missing records, wallet missing/zero/funded/account-switch isolation, denied writes, active slots and health. Also deterministic winter/summer/open/close/weekend/day-rollover time checks; UTC/Los Angeles/Tokyo host zones; combined filtering, grouping, cents, quantities and option safeguards. Network failure/recovery and actual disposable server stop/restart recover across catalog/wallet/slots/health. 12 fixture/API status assertions plus service/logic assertions. |
-| `node pocketbase/tests/verify-service-errors.cjs` | Passed: existing service errors and registration field-validation regressions. |
-| `node pocketbase/tests/verify-phase6.cjs` | Passed: 234 API assertions plus auth registration/login/profile/location CRUD/logout/session reset, ownership, protected writes, migration preservation and service recovery. |
+| `node backend/tests/verify-phase8.cjs` | Passed: real services against disposable PocketBase; four stores, 25 products, all six catalog methods, reverse/nested relation expansion, inactive filtering, stock visibility, fresh prices, empty/missing records, wallet missing/zero/funded/account-switch isolation, denied writes, active slots and health. Also deterministic winter/summer/open/close/weekend/day-rollover time checks; UTC/Los Angeles/Tokyo host zones; combined filtering, grouping, cents, quantities and option safeguards. Network failure/recovery and actual disposable server stop/restart recover across catalog/wallet/slots/health. 12 fixture/API status assertions plus service/logic assertions. |
+| `node backend/tests/verify-service-errors.cjs` | Passed: existing service errors and registration field-validation regressions. |
+| `node backend/tests/verify-phase6.cjs` | Passed: 234 API assertions plus auth registration/login/profile/location CRUD/logout/session reset, ownership, protected writes, migration preservation and service recovery. |
 | `npx.cmd expo export --platform android --platform ios --output-dir .expo/phase8-export` | Passed: both native bundles compiled. Output stays under gitignored `.expo/`. |
 | `npx.cmd expo install --check` | Passed online: dependencies up to date. Earlier restricted-network attempt failed; offline fallback passed with Expo's reliability warning, then the online check succeeded. |
 | Cached Expo Doctor CLI (`node …/expo-doctor/bin/expo-doctor.js`) | Passed online: **20/20**. The initial restricted `npx.cmd --no-install expo-doctor` attempt failed reaching npm; the already cached CLI succeeded with network access. |
-| Babel parser over every `src/**/*.js` | Passed. |
+| Babel parser over every `frontend/src/**/*.js` | Passed. |
 | `git diff --check`; source SDK-boundary review | Passed. SDK collection/auth calls remain in services; only the existing singleton is instantiated. |
 
 PowerShell blocks `npx.ps1` under its execution policy, so checks used `npx.cmd`; no execution policy was changed. Node emits its existing module-type warning when importing application ES modules from CommonJS tests. No package/module configuration was changed to suppress it.
