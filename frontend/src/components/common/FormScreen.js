@@ -113,7 +113,8 @@ const FormScreen = ({
             options={item.options}
             value={values[key]}
             onChange={changeValue}
-            disabled={busy}
+            disabled={busy || item.options.length === 0}
+            disabledOptions={item.disabledOptions}
             error={fieldError}
           />
         </View>
@@ -162,7 +163,7 @@ const FormScreen = ({
           autoCapitalize={usePlainInput ? "none" : "words"}
           autoCorrect={!usePlainInput}
           autoComplete={getAutoComplete(item)}
-          keyboardType={keyboardTypes[key] ?? "default"}
+          keyboardType={item.keyboardType ?? keyboardTypes[key] ?? "default"}
           returnKeyType={nextField ? "next" : "done"}
           submitBehavior="submit"
           onSubmitEditing={handleSubmitEditing}
@@ -233,21 +234,35 @@ const FormScreen = ({
     </KeyboardAvoidingView>
   );
 };
-export function Action({ title, onPress, disabled, variant = "primary" }) {
+export function Action({
+  title,
+  onPress,
+  disabled,
+  variant = "primary",
+  compact = false,
+  accessibilityLabel,
+}) {
+  const isDestructive = variant === "destructive";
+
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
+      hitSlop={compact ? { top: 4, bottom: 4 } : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.compactButton,
         variant !== "primary" && styles.secondary,
         variant === "text" && { borderWidth: 0 },
         pressed && {
           backgroundColor:
-            variant === "primary" ? colors.primaryDark : colors.pale,
+            variant === "primary" ? colors.primaryPressed : colors.pale,
         },
+        isDestructive && styles.destructive,
+        isDestructive && pressed && styles.destructivePressed,
         disabled && styles.disabled,
       ]}
     >
@@ -257,8 +272,10 @@ export function Action({ title, onPress, disabled, variant = "primary" }) {
           variant !== "primary" && {
             fontSize: 16,
             fontWeight: "600",
-            color: colors.primaryDark,
+            color: colors.primary,
           },
+          isDestructive && styles.destructiveText,
+          compact && styles.compactButtonText,
           disabled && { color: colors.muted },
         ]}
       >
@@ -352,7 +369,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   message: {
-    color: colors.primaryDark,
+    color: colors.primary,
     marginTop: 16,
   },
   footer: {
@@ -366,10 +383,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  compactButton: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
   secondary: {
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.primary,
+  },
+  destructive: {
+    backgroundColor: "#FFF0ED",
+    borderColor: colors.error,
+  },
+  destructivePressed: {
+    backgroundColor: "#FCE2DD",
+  },
+  destructiveText: {
+    color: colors.error,
   },
   disabled: {
     backgroundColor: "#ECEDEE",
@@ -380,5 +412,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.white,
     textAlign: "center",
+  },
+  compactButtonText: {
+    fontSize: 14,
   },
 });

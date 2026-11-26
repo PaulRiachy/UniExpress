@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clearText: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontWeight: "600",
     fontSize: 14,
   },

@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   active: {
-    backgroundColor: colors.primaryDark,
-    borderColor: colors.primaryDark,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   text: {
     color: colors.text,

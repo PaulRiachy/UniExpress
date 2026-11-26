@@ -2,26 +2,32 @@ import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AddedToCartModal from "../../components/cart/AddedToCartModal";
 import CatalogFeedback from "../../components/common/CatalogFeedback";
 import CatalogImage from "../../components/common/CatalogImage";
 import { Action } from "../../components/common/FormScreen";
 import OpenClosedBadge from "../../components/stores/OpenClosedBadge";
 import QuantitySelector from "../../components/products/QuantitySelector";
 import { colors } from "../../constants/theme";
+import useCart from "../../hooks/useCart";
 import useStoreStatus from "../../hooks/useStoreStatus";
 import { getProductById } from "../../services/catalogService.js";
 import { hasUnconfiguredOptions } from "../../utils/catalog.js";
 import { formatCurrency } from "../../utils/formatters.js";
 
-const ProductDetailsScreen = ({ route }) => {
+const ProductDetailsScreen = ({ navigation, route }) => {
   const productId = route.params?.productId;
   const insets = useSafeAreaInsets();
   const { statusFor } = useStoreStatus();
+  const { addProduct } = useCart();
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [cartError, setCartError] = useState("");
+  const [addedItem, setAddedItem] = useState(null);
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -29,6 +35,8 @@ const ProductDetailsScreen = ({ route }) => {
       setError("");
       setProduct(null);
       setQuantity(1);
+      setCartError("");
+      setAddedItem(null);
       getProductById(productId)
         .then((record) => {
           if (active) setProduct(record);
@@ -56,6 +64,33 @@ const ProductDetailsScreen = ({ route }) => {
     unconfiguredOptions ||
     !priceAvailable;
   const refresh = () => setAttempt((value) => value + 1);
+
+  const handleAddToCart = async () => {
+    if (unavailable || adding) return;
+    setAdding(true);
+    setCartError("");
+    try {
+      const currentProduct = await getProductById(productId);
+      if (!navigation.isFocused()) return;
+      setProduct(currentProduct);
+      const added = await addProduct(currentProduct, quantity);
+      if (added && navigation.isFocused()) {
+        setAddedItem({ name: currentProduct.name, quantity });
+      }
+    } catch (error) {
+      if (navigation.isFocused()) {
+        setCartError(error.message);
+      }
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handleGoToCart = () => {
+    setAddedItem(null);
+    navigation.navigate("Cart");
+  };
+
   const details = product ? (
     <View style={styles.details}>
       <CatalogImage uri={product.image} name={product.name} large />
@@ -90,7 +125,9 @@ const ProductDetailsScreen = ({ route }) => {
       <QuantitySelector
         value={quantity}
         onChange={setQuantity}
-        disabled={!product.in_stock || unconfiguredOptions || !priceAvailable}
+        disabled={
+          adding || !product.in_stock || unconfiguredOptions || !priceAvailable
+        }
       />
       <View style={styles.estimate}>
         <Text style={styles.label}>Estimated item total</Text>
@@ -105,20 +142,25 @@ const ProductDetailsScreen = ({ route }) => {
       </View>
       <Action
         title={
-          unavailable
-            ? "Unavailable for ordering"
-            : "Add to Cart · Coming next phase"
+          adding
+            ? "Adding…"
+            : unavailable
+              ? "Unavailable for ordering"
+              : "Add to Cart"
         }
-        disabled
+        disabled={unavailable || adding}
+        onPress={handleAddToCart}
       />
-      <Text style={styles.note}>
-        Cart functionality will be available in Phase 9.
-      </Text>
+      {!!cartError && (
+        <Text accessibilityLiveRegion="polite" style={styles.error}>
+          {cartError}
+        </Text>
+      )}
       <Action
         title="Refresh product"
         variant="text"
         onPress={refresh}
-        disabled={loading}
+        disabled={loading || adding}
       />
     </View>
   ) : (
@@ -130,22 +172,30 @@ const ProductDetailsScreen = ({ route }) => {
     />
   );
   return (
-    <FlatList
-      style={styles.screen}
-      data={[]}
-      renderItem={() => null}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingLeft: 20 + insets.left,
-          paddingRight: 20 + insets.right,
-          paddingBottom: 24 + insets.bottom,
-        },
-      ]}
-      onRefresh={refresh}
-      refreshing={loading && !!product}
-      ListHeaderComponent={details}
-    />
+    <>
+      <FlatList
+        style={styles.screen}
+        data={[]}
+        renderItem={() => null}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingLeft: 20 + insets.left,
+            paddingRight: 20 + insets.right,
+            paddingBottom: 24 + insets.bottom,
+          },
+        ]}
+        onRefresh={refresh}
+        refreshing={loading && !!product}
+        ListHeaderComponent={details}
+      />
+      <AddedToCartModal
+        item={addedItem}
+        continueTitle="Continue shopping"
+        onContinue={() => setAddedItem(null)}
+        onGoToCart={handleGoToCart}
+      />
+    </>
   );
 };
 
@@ -166,7 +216,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   store: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontSize: 15,
     fontWeight: "600",
     marginTop: 8,
@@ -178,7 +228,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   price: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontSize: 23,
     fontWeight: "700",
   },
@@ -208,8 +258,8 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 12,
   },
-  note: {
-    color: colors.muted,
+  error: {
+    color: colors.error,
     fontSize: 13,
     lineHeight: 20,
     textAlign: "center",

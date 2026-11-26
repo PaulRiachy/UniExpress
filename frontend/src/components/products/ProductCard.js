@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   price: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontWeight: "700",
     fontSize: 17,
   },

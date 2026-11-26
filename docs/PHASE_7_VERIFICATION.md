@@ -37,12 +37,12 @@ See [migration and setup procedure](pocketbase-setup.md). An Expo tunnel does no
 
 ## Current UI palette and dropdown
 
-These are application interface colors, not official university brand specifications:
+The app uses the following interface colors.
 
 | Role | Value |
 |---|---|
-| Primary | `#087CFA` |
-| Pressed/dark primary and small links | `#005FCC` |
+| Primary | `#005FCC` |
+| Pressed primary | `#004FA8` |
 | Light blue surface | `#EAF4FF` |
 | White | `#FFFFFF` |
 | Main text | `#1F2937` |
@@ -50,7 +50,7 @@ These are application interface colors, not official university brand specificat
 | Neutral borders | `#DCE3EA` |
 | Error | `#B42318` |
 
-The theme is centralized in `frontend/src/constants/theme.js`. Primary actions use large bold white text on vibrant blue and the darker blue when pressed. Small links, selected text and active tab labels use the darker blue for contrast; active tab icons, selected outlines/indicators and focused borders use vibrant blue. White backgrounds and pale selected/information areas remain.
+The shared theme uses the Home filter chip blue for primary buttons, links, active navigation, selected controls and focused borders. Filled primary buttons use the darker shade while pressed. Selected and informational surfaces use pale blue.
 
 The shared Department dropdown uses built-in Modal/Pressable/FlatList components with the same three faculty values. A border-drawn chevron sits in a fixed 20dp flex slot on the right, independent of font rendering and long text. It is neutral when idle, blue/rotated when expanded. No Unicode arrow, emoji or icon package is used.
 
@@ -79,7 +79,7 @@ Latest checks executed:
 - `node backend/tests/verify-phase6.cjs`: **234 API assertions passed**, plus actual frontend service registration/login/profile/location CRUD/logout, duplicate errors, faculty submission, network failure/recovery, fresh-process signed-out state, schema/relation/seed checks, two-account ownership and migration-conflict preservation. These exercise the services and real disposable PocketBase HTTP APIs, not native modal taps.
 - `npx.cmd expo install --check`: dependencies up to date. The earlier Expo patch recommendations were resolved by the user's package updates.
 - `npx.cmd expo-doctor@latest`: **20/20 passed**.
-- Inline palette contrast calculation: large primary white button text **3.98:1**, small dark-blue links on white **5.98:1**, body text **14.68:1**, muted text **4.76:1**. Primary button text is 20dp bold for the large-text threshold; small text uses the darker variant.
+- Current palette contrast calculation gives **5.98:1** for primary blue against white, **5.38:1** against pale blue, and **7.82:1** for pressed blue against white.
 - Current-task Android/iOS Metro bundle requests returned HTTP 200 (5,360,368 / 5,359,644 bytes). Strict UTF-8, SDK-boundary and documentation-link scans passed; `git diff --check` was clean apart from informational package-file line-ending notices. The temporary Metro server was stopped after testing.
 
 No physical phone was controlled during these tasks. Backend/service checks and compilation do not prove native rendering, touch interaction or keyboard behavior. No Git commit has been made.

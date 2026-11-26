@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontSize: 13,
     fontWeight: "600",
   },

@@ -1,8 +1,6 @@
 import { navigationOptions } from "../constants/theme";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainTabNavigator from "./MainTabNavigator";
-import StoreScreen from "../screens/store/StoreScreen";
-import ProductDetailsScreen from "../screens/store/ProductDetailsScreen";
 import PrintingScreen from "../screens/printing/PrintingScreen";
 import CheckoutScreen from "../screens/checkout/CheckoutScreen";
 import OrderTrackingScreen from "../screens/orders/OrderTrackingScreen";
@@ -19,14 +17,10 @@ const MainStackNavigator = () => {
         headerBackButtonDisplayMode: "minimal",
       }}
     >
-      <Stack.Screen name="MainTabs" options={{ headerShown: false }}>
-        {() => <MainTabNavigator />}
-      </Stack.Screen>
-      <Stack.Screen name="Store" component={StoreScreen} />
       <Stack.Screen
-        name="ProductDetails"
-        component={ProductDetailsScreen}
-        options={{ title: "Product Details" }}
+        name="MainTabs"
+        component={MainTabNavigator}
+        options={{ headerShown: false }}
       />
       <Stack.Screen name="Printing" component={PrintingScreen} />
       <Stack.Screen name="Checkout" component={CheckoutScreen} />

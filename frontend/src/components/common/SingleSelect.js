@@ -32,7 +32,7 @@ const SingleSelect = ({ label, options, value, onChange, disabled, error }) => {
             style={[
               styles.text,
               value === item && {
-                color: colors.primaryDark,
+                color: colors.primary,
                 fontWeight: "700",
               },
             ]}

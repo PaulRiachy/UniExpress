@@ -2,10 +2,14 @@ import pocketbase from "./pocketbase.js";
 import { getCurrentUser } from "./authService.js";
 import { serviceRequest } from "./serviceRequest.js";
 
-// No user ID parameter: only the current user's wallet can be requested.
-export async function getBalance() {
+function requireUser() {
   const user = getCurrentUser();
   if (!user || !pocketbase) throw new Error("Please sign in again.");
+  return user;
+}
+
+export async function getBalance() {
+  const user = requireUser();
   const result = await serviceRequest((options) =>
     pocketbase.collection("wallets").getList(1, 1, {
       ...options,
@@ -25,4 +29,28 @@ export async function getBalance() {
     throw new Error("Wallet balance is unavailable. Please try again.");
   }
   return wallet.balance_cents;
+}
+
+export function getWalletTransactions() {
+  requireUser();
+  return serviceRequest((options) =>
+    pocketbase.collection("wallet_transactions").getList(1, 20, {
+      ...options,
+      sort: "-created,-id",
+      expand: "order.store",
+    })
+  );
+}
+
+export function demoTopUp(amountCents, requestId) {
+  requireUser();
+  return serviceRequest(
+    (options) =>
+      pocketbase.send("/api/uniexpress/wallet/demo-topup", {
+        ...options,
+        method: "POST",
+        body: { amountCents, requestId },
+      }),
+    { trustedMessage: true }
+  );
 }

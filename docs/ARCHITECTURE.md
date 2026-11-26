@@ -63,7 +63,8 @@ uniexpress/
 │   │   │   ├── RootNavigator.js       # Authenticated vs unauthenticated flow
 │   │   │   ├── AuthNavigator.js       # Welcome, Login, Sign Up
 │   │   │   ├── MainTabNavigator.js    # Home, Cart, Orders, Profile tabs
-│   │   │   └── MainStackNavigator.js  # Store, Product, Printing, Checkout, Tracking, Wallet
+│   │   │   ├── HomeStackNavigator.js  # CampusHome, Store, and ProductDetails inside Home
+│   │   │   └── MainStackNavigator.js  # Tabs, Printing, Checkout, Tracking, Wallet, SavedLocations
 │   │   │
 │   │   ├── screens/
 │   │   │   ├── auth/
@@ -116,10 +117,12 @@ uniexpress/
 │   │   ├── utils/
 │   │   │   ├── validation.js          # Form validation and clear messages
 │   │   │   ├── formatters.js          # Currency, dates, times
-│   │   │   └── calculations.js        # Client estimates only; never trusted at checkout
+│   │   │   ├── calculations.js        # Client printing estimates
+│   │   │   ├── checkout.js            # Slot previews and checkout request data
+│   │   │   ├── orders.js              # Delivery steps, status labels and history filters
+│   │   │   └── reorder.js             # Rebuild saved selections at current prices
 │   │   │
 │   │   ├── constants/
-│   │   │   ├── orderStatus.js          # Known status labels/order
 │   │   │   └── categories.js           # UI-only stable category labels if needed
 │   │   │
 │   │   └── assets/
@@ -132,9 +135,13 @@ uniexpress/
 │   ├── pocketbase.exe             # Local pinned binary (ignored)
 │   ├── pb_migrations/             # Committed schema/access-rule/index migrations
 │   ├── pb_hooks/                  # PocketBase JavaScript server hooks/routes
-│   │   ├── checkout.pb.js         # Verified pricing + atomic order/payment handling
-│   │   ├── orderActions.pb.js     # Authorized cancel/rate/demo status operations
-│   │   └── demoWallet.pb.js        # Controlled simulated top-up endpoint
+│   │   ├── checkout.pb.js         # Authenticated checkout, cancel and top-up routes
+│   │   ├── checkout.js            # Order pricing, creation and cancellation
+│   │   ├── orderActions.pb.js     # Authenticated demo tracking and rating routes
+│   │   ├── orderActions.js        # Server-timed progression and delivered-order ratings
+│   │   ├── wallet.js              # Transactional balance and ledger updates
+│   │   ├── campusSchedule.js      # Beirut hours, breaks and preparation cutoff
+│   │   └── request.js             # Request validation and record helpers
 │   ├── seed/                      # Synthetic test data, not sensitive user data
 │   │   ├── catalog.json           # >=4 stores and >=25 products
 │   │   └── campus.json            # >=6 buildings and >=5 break slots
@@ -173,7 +180,7 @@ uniexpress/
 
 ## 3. Navigation and required functionality
 
-Use **React Navigation**, not Expo Router. Keep a simple auth stack and authenticated tab navigation; push detail/checkout screens onto the main stack. Specific nesting can be adjusted to avoid duplicate headers.
+Use **React Navigation** for the auth stack and the authenticated app. The Home tab owns a native stack with `CampusHome`, `Store`, and `ProductDetails`, so the four tabs stay visible while browsing. Switching tabs preserves Home's stack. Tapping Home while it is already selected returns to `CampusHome`. Printing, checkout, tracking, wallet, and saved locations open on the main stack above the tabs. The printing route is also used to edit print jobs from Cart.
 
 | Original brief feature | Screen(s) | Core behavior |
 |---|---|---|
@@ -253,13 +260,18 @@ Treat each candidate rule as **design guidance**, not copy-paste syntax; test wi
 
 These can be implemented in `pb_hooks/` using PocketBase's built-in JavaScript `routerAdd(...)`, authentication middleware, server APIs and transactions. No Express dependency.
 
-1. **`POST /api/uniexpress/checkout`** — require signed-in user; accept only store ID, item IDs/options/quantities or printing specifications, chosen building/room/slot/date and payment method. **Do not accept client totals or arbitrary user IDs.** Within a single transaction: load current products and policy; validate stock, one-store restriction, printing constraints, open store, preparation lead time, future slot and room, minimum $2, fee/free-delivery threshold; recalculate item/subtotal/total cents; if wallet, check current balance and deduct it; create order/items and immutable transaction together. Reject any failure without partial changes. For cash, create an order with payment method `cash` but no wallet deduction. Make duplicate-submission protection part of implementation (e.g. per-user unique checkout request ID).
-2. **`POST /api/uniexpress/orders/{id}/cancel`** — verify order owner and current `received` status; update to `cancelled`; refund any previously debited wallet amount atomically and record refund transaction. No cancellation once preparing.
-3. **`POST /api/uniexpress/orders/{id}/rate`** — require owner, `delivered` status and no existing rating; validate stars 1–5 and comment length; insert rating once.
-4. **`POST /api/uniexpress/wallet/demo-topup`** — simulated academic top-up, authenticated and capped/validated; update wallet and append transaction atomically. **Never expose this as a real-money endpoint.** Consider seed-only top-ups if instructor doesn't require interactive top-up.
+1. **`POST /api/uniexpress/checkout`** — authenticate the campus account and accept the store ID, item IDs/options/quantities or printing specifications, building, room, slot, date, payment method and request ID. Reject extra fields such as totals and account IDs. Use one database transaction to validate current catalog and pricing, check the schedule, create order and item snapshots, and debit and record wallet payments. Cash orders create no wallet entries. The unique per-user request ID and server-computed payload hash let identical retries return the existing order and reject reuse with different details.
+2. **`POST /api/uniexpress/orders/{id}/cancel`** — check ownership and change a `received` order to `cancelled`. In the same transaction, verify and refund the original wallet debit where applicable. Repeating a successful cancellation returns the cancelled order without another refund.
+3. **`POST /api/uniexpress/orders/{id}/rate`** — require ownership and a persisted `delivered` status. Accept 1–5 whole stars and an optional comment of up to 1,000 characters. An identical retry returns the existing rating. The unique order index and transaction enforce one rating per order.
+4. **`POST /api/uniexpress/wallet/demo-topup`** — accept simulated $5, $10 or $20 increments for the authenticated wallet, capped at a $100 post-top-up balance. Update the wallet and create a ledger entry atomically. A per-user request ID makes a retry safe. Refunds return the original payment independently of the top-up cap.
+5. **`POST /api/uniexpress/orders/sync-delivery`** — synchronize one owned order by ID or the signed-in user's pending orders for history. Calculate progress from the server clock and the stored creation time. Accept only the order selector. Persist eligible forward transitions and stamp demo delivery when it is recorded.
+
+The Phase 10 migration adds hidden checkout request fields to `orders` and a hidden request ID to `wallet_transactions`. Partial unique indexes preserve records created before those fields existed. Collection rules still restrict direct reads to owners and lock direct writes. [Phase 10 verification](PHASE_10_VERIFICATION.md) records the behavior and checks.
+
+Checkout offers campus today and the following six calendar dates with eligible breaks. The store must be open when placing the order. The entire break must fit inside that date's store hours, and the start must be in the future with at least the store's preparation lead time. PocketBase 0.41.1's JavaScript runtime lacks `Intl`. The server uses the verified Beirut daylight-saving transitions for 2025–2031 and rejects scheduling outside that supported span. Persist the selected break start as a UTC timestamp and retain the Beirut delivery date.
 5. **Registration/profile validation hook** — server-side university email suffix, ID uniqueness/format and password/phone policies. Avoid trusting the login/signup screen alone.
 
-**Simulated tracking:** The brief specifically asks for timer-driven status updates using `useEffect` with cleanup. For the first UI demo, use a **screen-local simulated timeline** that advances every few seconds, clearly distinguished from persisted `orders.status`. It must not send untrusted direct status writes or unlock rating/cancellation based only on UI time. If durable cross-screen/cross-device tracking is required, introduce a **small server-authorized demo status progression hook/route** and persist transitions on the server; only then show Delivered and enable rating. Document that change in `docs/DEVELOPMENT_PLAN.md`. No SSE/realtime dependency for MVP; refetch at navigation/focus or on explicit refresh.
+**Simulated tracking:** The focused tracking screen calls the sync route every three seconds while an order is active. The effect clears the interval on blur, unmount or a terminal status. On a sync, the server advances eligible orders to Preparing after 15 seconds, On the way after 21 seconds and Delivered after 27 seconds. These thresholds run from order creation and model the coursework demo independently of the scheduled campus break. Tracking and history synchronize on focus and refresh, so an order that has been off-screen can catch up to the latest eligible stage. Cancellation and rating use the persisted status. Demo progress and ratings leave the wallet ledger to checkout, top-up and cancellation.
 
 **Implementation note:** PocketBase's JavaScript hooks run in its embedded scripting environment, **not Node.js**; only use APIs supported by the pinned PocketBase release. Confirm the exact syntax for transactional writes and routes against that release before coding. Reference: [custom routes](https://pocketbase.io/docs/js-routing/), [event hooks](https://pocketbase.io/docs/js-event-hooks/).
 
@@ -289,16 +301,16 @@ These can be implemented in `pb_hooks/` using PocketBase's built-in JavaScript `
 ### Add product / printing job / checkout
 
 1. Store/printing screen validates input and calls `CartContext.addItem()`. If a new item belongs to a different store, request confirmation to **clear the previous cart before adding**.
-2. Checkout screen loads buildings, slots, and price policy; shows a live **estimate**. The user chooses a building, nonempty room, acceptable class break and `wallet`/`cash`.
-3. `orderService.checkout()` calls the authenticated custom PocketBase route through the centralized SDK; sends only item specifications/IDs, location, selected slot and payment method.
+2. Checkout loads the active store, buildings, slots, price policy and wallet balance. It shows the estimated subtotal, delivery fee and total. The user chooses a building, room, eligible class break and payment method.
+3. `orderService.checkout()` sends the selected details and cart specifications through the centralized SDK. The in-memory cart reuses the request ID for the same payload and keeps the cart until PocketBase confirms acceptance.
 4. Server revalidates the request, calculates authoritative cents and writes order/items and (if needed) wallet entries transactionally; returns a confirmed order ID and final total.
 5. On success clear Cart Context, navigate to `OrderTrackingScreen`, and refresh order/wallet services. On failure retain cart, display the server's error and allow retry.
 
 ### History and reorder
 
-1. `orderService.getMyOrders()` queries only signed-in user's visible orders and item snapshots.
-2. Reorder copies **item selections**, not historical prices or status, into Cart Context after checking current product availability and one-store policy.
-3. Current fees/options and current products are validated again at checkout; old printing document names remain simulated.
+1. `orderService.getMyOrders()` synchronizes pending deliveries for the signed-in account and reads its orders. Details load the owner-visible order, saved item snapshots and rating. History filters the results by store and status.
+2. Reorder rebuilds each product or print job using current stock, store hours, options and prices. Cart Context validates the full batch, including quantity and print limits, before committing it. Same-store items merge into the cart. Replacing a different store requires confirmation.
+3. Checkout independently revalidates the rebuilt cart, totals and delivery selections.
 
 ## 8. Naming conventions and Codex guardrails
 

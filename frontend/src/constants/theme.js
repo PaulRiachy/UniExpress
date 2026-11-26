@@ -1,7 +1,6 @@
 export const colors = {
-  primary: "#087CFA",
-  primaryDark: "#005FCC",
-  secondary: "#005FCC",
+  primary: "#005FCC",
+  primaryPressed: "#004FA8",
   white: "#FFFFFF",
   gray: "#DCE3EA",
   text: "#1F2937",
@@ -14,7 +13,7 @@ export const colors = {
 export const universityName = "Université Antonine";
 export const navigationOptions = {
   headerStyle: { backgroundColor: colors.white },
-  headerTintColor: colors.primaryDark,
+  headerTintColor: colors.primary,
   headerTitleStyle: { color: colors.text, fontWeight: "600" },
   contentStyle: { backgroundColor: colors.white },
 };

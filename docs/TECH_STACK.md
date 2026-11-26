@@ -43,6 +43,7 @@ Install **later, inside the `frontend/` Expo project**, not during documentation
 | `@react-navigation/native`       | Yes                                                | Navigation container and core navigation API                                                                      |
 | `@react-navigation/native-stack` | Yes                                                | Native-feeling stack navigation                                                                                   |
 | `@react-navigation/bottom-tabs`  | Yes                                                | Required bottom-tab navigation                                                                                    |
+| `@react-native-vector-icons/ionicons`, `expo-font` | Yes | Bottom-tab icons with runtime font loading in Expo Go |
 | `react-native-screens`           | Yes                                                | React Navigation screen integration                                                                               |
 | `react-native-safe-area-context` | Yes                                                | Safe positioning around notches/system bars                                                                       |
 | `pocketbase`                     | Yes                                                | Official SDK for authentication and collections                                                                   |
@@ -50,6 +51,8 @@ Install **later, inside the `frontend/` Expo project**, not during documentation
 | `react-native-sse`               | **Only if realtime subscriptions are implemented** | React Native `EventSource` implementation for PocketBase realtime; polling or ordinary fetches do not require it  |
 
 Use built-in `fetch`/SDK, `useState`, `useEffect`, `FlatList`, React Context only if shared state warrants it, and built-in form components initially. **Do not add** Axios, UI kits, form libraries or state-management libraries without an identified need. Stock/store images can use React Native `Image` and network URLs.
+
+The bottom tabs use Ionicons with filled icons for the selected tab and outlines for the other tabs. The default package entry loads the bundled font at runtime in Expo Go. [React Native Vector Icons Expo setup](https://github.com/oblador/react-native-vector-icons/blob/master/docs/SETUP-EXPO.md)
 
 **Planned installation commands (after creating the app):**
 

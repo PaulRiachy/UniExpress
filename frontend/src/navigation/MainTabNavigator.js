@@ -1,43 +1,65 @@
 import { colors, navigationOptions } from "../constants/theme";
-import { Text } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import HomeScreen from "../screens/home/HomeScreen";
+import { StyleSheet } from "react-native";
+import HomeStackNavigator from "./HomeStackNavigator";
 import CartScreen from "../screens/checkout/CartScreen";
 import OrderHistoryScreen from "../screens/orders/OrderHistoryScreen";
 import ProfileScreen from "../screens/profile/ProfileScreen";
+import useCart from "../hooks/useCart";
 
 const Tab = createBottomTabNavigator();
-const tabSymbols = { Home: "H", Cart: "C", Orders: "O", Profile: "P" };
+const tabIcons = {
+  Home: "home",
+  Cart: "cart",
+  Orders: "receipt",
+  Profile: "person",
+};
 
 const MainTabNavigator = () => {
+  const { itemCount } = useCart();
+
   return (
     <Tab.Navigator
       backBehavior="history"
       screenOptions={({ route }) => ({
         ...navigationOptions,
-        tabBarActiveTintColor: colors.primaryDark,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.white,
           borderTopColor: colors.gray,
         },
         sceneStyle: { backgroundColor: colors.white },
-        tabBarIcon: ({ color, focused }) => (
-          <Text
+        tabBarIcon: ({ color, focused, size }) => (
+          <Ionicons
             accessible={false}
-            style={{
-              color: focused ? colors.primary : color,
-              fontSize: 20,
-              fontWeight: "700",
-            }}
-          >
-            {tabSymbols[route.name]}
-          </Text>
+            name={
+              focused ? tabIcons[route.name] : `${tabIcons[route.name]}-outline`
+            }
+            color={color}
+            size={size}
+          />
         ),
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Cart" component={CartScreen} />
+      <Tab.Screen
+        name="Home"
+        component={HomeStackNavigator}
+        options={{
+          headerShown: false,
+          popToTopOnBlur: false,
+          tabBarRepeatedPressBehavior: { popToTop: true },
+        }}
+      />
+      <Tab.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{
+          tabBarBadge: itemCount || undefined,
+          tabBarBadgeStyle: styles.cartBadge,
+        }}
+      />
       <Tab.Screen name="Orders" component={OrderHistoryScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
@@ -45,3 +67,15 @@ const MainTabNavigator = () => {
 };
 
 export default MainTabNavigator;
+
+const styles = StyleSheet.create({
+  cartBadge: {
+    fontSize: 12,
+    height: 15,
+    minWidth: 15,
+    lineHeight: 15,
+    borderRadius: 7.5,
+    paddingHorizontal: 3,
+    includeFontPadding: false,
+  },
+});

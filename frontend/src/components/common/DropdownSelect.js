@@ -18,10 +18,12 @@ const DropdownSelect = ({
   value,
   onChange,
   disabled,
+  disabledOptions = [],
   error,
 }) => {
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
+  const prompt = `Select ${label.toLowerCase()}`;
   function close() {
     setOpen(false);
   }
@@ -31,8 +33,8 @@ const DropdownSelect = ({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint="Opens department choices"
-        accessibilityValue={{ text: value || "Select your department" }}
+        accessibilityHint={`Opens ${label.toLowerCase()} choices`}
+        accessibilityValue={{ text: value || prompt }}
         accessibilityState={{ expanded: open, disabled: !!disabled }}
         disabled={disabled}
         onPress={() => {
@@ -47,7 +49,7 @@ const DropdownSelect = ({
         ]}
       >
         <Text style={[styles.value, !value && { color: colors.muted }]}>
-          {value || "Select your department"}
+          {value || prompt}
         </Text>
         <View accessible={false} pointerEvents="none" style={styles.iconSlot}>
           <View
@@ -76,7 +78,7 @@ const DropdownSelect = ({
           <Pressable
             style={StyleSheet.absoluteFill}
             accessibilityRole="button"
-            accessibilityLabel="Close department choices"
+            accessibilityLabel={`Close ${label.toLowerCase()} choices`}
             onPress={close}
           />
           <View
@@ -85,35 +87,54 @@ const DropdownSelect = ({
             style={[styles.dialog, { maxHeight: height * 0.75 }]}
           >
             <Text accessibilityRole="header" style={styles.heading}>
-              Select Department
+              {prompt}
             </Text>
             <FlatList
               data={options}
               keyExtractor={(item) => item}
               keyboardShouldPersistTaps="handled"
               ItemSeparatorComponent={() => <View style={styles.divider} />}
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: item === value }}
-                  onPress={() => {
-                    onChange(item);
-                    close();
-                  }}
-                  style={[styles.option, item === value && styles.selected]}
-                >
-                  <Text style={styles.optionText}>{item}</Text>
-                  <View
-                    accessible={false}
-                    style={[
-                      styles.radio,
-                      item === value && { borderColor: colors.primary },
-                    ]}
+              renderItem={({ item }) => {
+                const unavailable = disabledOptions.includes(item);
+                return (
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{
+                      checked: item === value,
+                      disabled: unavailable,
+                    }}
+                    disabled={unavailable}
+                    onPress={() => {
+                      onChange(item);
+                      close();
+                    }}
+                    style={[styles.option, item === value && styles.selected]}
                   >
-                    {item === value && <View style={styles.radioDot} />}
-                  </View>
-                </Pressable>
-              )}
+                    <View style={styles.optionName}>
+                      <Text
+                        style={[
+                          styles.optionText,
+                          unavailable && styles.unavailable,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                      {unavailable && (
+                        <Text style={styles.unavailable}>Unavailable</Text>
+                      )}
+                    </View>
+                    <View
+                      accessible={false}
+                      style={[
+                        styles.radio,
+                        item === value && { borderColor: colors.primary },
+                      ]}
+                    >
+                      {item === value && <View style={styles.radioDot} />}
+                    </View>
+                  </Pressable>
+                );
+              }}
             />
             <Pressable
               accessibilityRole="button"
@@ -188,7 +209,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   heading: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontSize: 20,
     fontWeight: "700",
     marginBottom: 16,
@@ -211,10 +232,16 @@ const styles = StyleSheet.create({
   selected: {
     backgroundColor: colors.pale,
   },
+  optionName: {
+    flex: 1,
+    gap: 3,
+  },
+  unavailable: {
+    color: colors.muted,
+  },
   optionText: {
     color: colors.text,
     fontSize: 16,
-    flex: 1,
   },
   radio: {
     width: 20,
@@ -239,7 +266,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   link: {
-    color: colors.secondary,
+    color: colors.primary,
     fontWeight: "600",
     fontSize: 16,
   },

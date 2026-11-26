@@ -22,7 +22,7 @@ For Expo Go on a phone, follow the [Wi-Fi connection checklist](../docs/pocketba
 To start a desktop-only server from `backend/`:
 
 ```powershell
-.\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false --http=127.0.0.1:8090
+.\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --hooksDir=./pb_hooks --automigrate=false --http=127.0.0.1:8090
 ```
 
 ## Administrative dashboard
@@ -57,8 +57,8 @@ Do not use localhost as the PocketBase URL when testing on a physical phone.
 
 ## Repository structure
 
-- `pb_migrations/` — Version-controlled database schema migrations (Phase 6)
-- `pb_hooks/` — Server-side business logic (later phases)
+- `pb_migrations/` — Version-controlled schema, seed and index migrations
+- `pb_hooks/` — Authenticated checkout, cancellation, demo wallet, tracking sync and rating routes
 - `seed/` — Synthetic sample data (Phase 6)
 - `tests/` — Node integration checks against disposable PocketBase instances
 - `pb_data/` — Local database and uploaded files; never commit
@@ -75,6 +75,10 @@ Never commit:
 - Private student or staff information
 
 ## Development status
+
+Phase 11 tracking and rating use the existing PocketBase collections. Restart the server with the hooks directory when updating an existing install. Run `node backend/tests/verify-phase11.cjs` from the repository root for the disposable integration checks. [Phase 11 report](../docs/PHASE_11_VERIFICATION.md)
+
+Phase 10 setup and checkout verification are recorded in the [PocketBase setup guide](../docs/pocketbase-setup.md) and the [Phase 10 report](../docs/PHASE_10_VERIFICATION.md). From the repository root, run `node backend/tests/verify-phase10.cjs` against a disposable database.
 
 Current Phase 6 setup, schema decisions, migration/seed commands and preservation procedures are documented in [docs/pocketbase-setup.md](../docs/pocketbase-setup.md). Test evidence and the local dashboard checkpoint are in [docs/PHASE_6_VERIFICATION.md](../docs/PHASE_6_VERIFICATION.md).
 

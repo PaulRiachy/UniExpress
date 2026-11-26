@@ -45,7 +45,7 @@ const ProfileScreen = ({ navigation }) => {
       />
       <Action
         variant="secondary"
-        title="Wallet Preview"
+        title="Wallet"
         onPress={() => navigation.navigate("Wallet")}
       />
       <Action

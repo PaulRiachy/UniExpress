@@ -2,7 +2,9 @@
 
 **Phase 7 update (2026-11-14):** The third migration enables validated registration; owner/profile rules and all catalog/money/order restrictions remain. Earlier Phase 6 descriptions of locked registration are historical. See [Phase 7 verification](PHASE_7_VERIFICATION.md) for current behavior, existing ID validation and the pending verification-policy decision.
 
+**Phase 10 update (2026-11-26):** Apply the request-ID migration and start PocketBase with `--hooksDir=./pb_hooks` to register checkout, cancellation and demo top-up. See [Phase 10 verification](PHASE_10_VERIFICATION.md) for the acceptance checks.
 
+**Phase 11 update (2026-11-26):** Restart PocketBase from `backend/` with the hooks directory to load the delivery sync and rating routes. These routes use the existing orders and ratings schema. See [Phase 11 verification](PHASE_11_VERIFICATION.md) for the delivery and reorder checks.
 Use the pinned **PocketBase 0.41.1** executable and Node.js already required by Expo. No extra framework, SDK, credentials file or database server is needed to migrate or test the schema.
 
 If you are updating a checkout from before the folder split, stop PocketBase and move your ignored executable and `pb_data/` from the old `pocketbase/` directory into `backend/` before the first launch there. Keep the whole data directory together, including any uploads and backups. Move the root `.env.local` to `frontend/.env.local` and install frontend dependencies with `npm.cmd ci` from `frontend/`. Check the destination first if it already has a local database or environment file.
@@ -15,8 +17,8 @@ If you are updating a checkout from before the folder split, stop PocketBase and
    ```powershell
    Set-Location backend
    .\pocketbase.exe --version
-   .\pocketbase.exe migrate up --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false
-   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false --http=127.0.0.1:8090
+   .\pocketbase.exe migrate up --dir=./pb_data --migrationsDir=./pb_migrations --hooksDir=./pb_hooks --automigrate=false
+   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --hooksDir=./pb_hooks --automigrate=false --http=127.0.0.1:8090
    ```
 
    Run from `backend/` because the sample-data migration loads `./seed/*.json`. `--automigrate=false` disables generation of dashboard-change migrations. Pending application migrations may still run at startup. Restart an already-running server after applying migrations so it refreshes cached collections.
@@ -32,12 +34,14 @@ The local setup command above listens on `127.0.0.1` for desktop use. For Expo G
 
    ```powershell
    $lanIp = Read-Host 'PC Wi-Fi IPv4 address'
-   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --automigrate=false --http="${lanIp}:8090"
+   .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --hooksDir=./pb_hooks --automigrate=false --http="${lanIp}:8090"
    ```
 
 3. In another terminal, run `netstat -ano -p tcp | Select-String ':8090.*LISTENING'`. Confirm that the Wi-Fi address is listening. Set `EXPO_PUBLIC_POCKETBASE_URL` in `frontend/.env.local` to `http://<PC_WIFI_IPV4>:8090` using that same address.
 4. Open `http://<PC_WIFI_IPV4>:8090/api/health` on the PC and in the phone's browser. A localhost health check or a passing disposable test cannot verify this connection. If the PC succeeds and the phone fails, check the shared Wi-Fi, client isolation, VPN, and Windows Firewall's private-network access for PocketBase.
 5. Start Metro with `npm.cmd start` from `frontend/`. If the URL changed, stop the old Metro process first. Reload Expo Go, then use Home's **Check connection** and refresh the catalog.
+6. For checkout setup, send an unauthenticated `POST` to `/api/uniexpress/checkout` at the same base URL. HTTP 401 confirms the route is registered and requires sign-in. If it returns 404, confirm the process started from `backend/` with the hooks directory and restart it after the migration.
+7. For Phase 11, check for the same HTTP 401 response from an unauthenticated `POST` to `/api/uniexpress/orders/sync-delivery`. This confirms the Wi-Fi listener has loaded the new hooks.
 
 ## Migrations and repeatable seed import
 

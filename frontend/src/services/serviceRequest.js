@@ -23,7 +23,7 @@ function fieldMessage(key, code) {
   if (key === "passwordConfirm") return "Passwords must match.";
   return "Check " + label.toLowerCase() + ".";
 }
-export async function serviceRequest(action) {
+export async function serviceRequest(action, { trustedMessage = false } = {}) {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -58,8 +58,13 @@ export async function serviceRequest(action) {
     else if (Object.keys(fieldErrors).length)
       message = "Please correct the highlighted fields.";
     else if (status === 400)
-      message = "Request rejected. Check your details and try again.";
+      message =
+        trustedMessage && typeof cause.response?.message === "string"
+          ? cause.response.message
+          : "Request rejected. Check your details and try again.";
     else if (status === 401) message = "Please sign in again.";
+    else if (status === 404)
+      message = "This record is unavailable. Refresh and try again.";
     else if (status === 403)
       message =
         "This request is not permitted. Check that the backend registration migration is applied.";

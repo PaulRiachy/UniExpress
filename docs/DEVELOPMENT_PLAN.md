@@ -238,6 +238,14 @@ The [UniExpress React Native style guide](../REACT_NATIVE_STYLE_GUIDE.md) applie
 
 **Objective:** Complete pre-checkout selection and pricing previews.
 
+**Implementation checkpoint (2026-11-25):** The authenticated navigator owns one in-memory `CartContext` per signed-in user. Product details and the Printing Office add items to the same cart, with confirmation before replacing items from another store. The Cart tab shows a quantity badge, editable product quantities and print jobs, removal and clear actions, and an estimated subtotal. Product adds and quantity increases refresh the PocketBase product record before checking stock and campus opening hours. Sign-out unmounts the cart provider and a full app restart starts with an empty cart. The provider exposes `clearCart` for the future confirmed checkout flow.
+
+The printing form reads the active PocketBase pricing policy. Its integer-cent estimate multiplies pages by copies and the selected page rate, then adds binding once per job. Duplex follows the policy's per-page rate with no surcharge. The 200 printed-page limit covers all print jobs in the cart and also applies when a job is edited. Checkout, payment, and order submission remain in Phase 10. No dependencies, migrations, or seed data changed.
+
+**Verified on the development PC:** `node backend/tests/verify-phase9.cjs` passed the quantity, stock, store, print calculation, and aggregate page-limit checks. The Phase 6, Phase 8, and service-error regression scripts passed, including the existing 234 API assertions. A Node smoke check exercised the CartProvider actions with a mocked alert to verify cancel, replace, quantity refresh, and clearing. The app's configured PocketBase URL returned the live Printing Office and active pricing policy. Android and iOS Expo exports and formatting and whitespace checks passed.
+
+**Expo Go checkpoint:** During the campus store's opening hours, add and edit items, cancel and confirm a cross-store replacement, then enter a print job from the Printing Office. Check price updates, the combined page limit, back navigation, the Cart badge and subtotal, and an empty cart after sign-out and a full restart. Native interactions have not been verified on a phone. See the [Phase 9 verification report](PHASE_9_VERIFICATION.md) for changed files, test evidence, and the device walkthrough.
+
 **Main tasks**
 
 1. Implement `CartContext.js`, `useCart.js`, `CartScreen.js`, reusable cart row/total components, and cart badge.
@@ -262,6 +270,8 @@ The [UniExpress React Native style guide](../REACT_NATIVE_STYLE_GUIDE.md) applie
 
 **Objective:** Place valid demo orders without allowing the mobile client to forge totals or wallet changes.
 
+**Implementation checkpoint (2026-11-26):** The checkout and wallet screens, order confirmation and cancellation, request-ID migration, and authenticated PocketBase routes are implemented. The [Phase 10 report](PHASE_10_VERIFICATION.md) records the disposable PocketBase integration checks and Expo bundle checks. The local migration is applied and the PC reaches the registered routes at Expo's configured Wi-Fi URL. Physical Expo Go acceptance remains the next checkpoint.
+
 **Main tasks**
 
 1. Build `CheckoutScreen.js`, `deliveryService.js`, `pricingService.js`, `orderService.js`, `walletService.js`, and `WalletScreen.js`.
@@ -275,19 +285,22 @@ The [UniExpress React Native style guide](../REACT_NATIVE_STYLE_GUIDE.md) applie
 
 **Verification checklist**
 
-- [ ] Subtotal under $2 is refused; under $10 incurs $0.50 delivery, $10+ is free.
-- [ ] Closed store, past/too-close slot, missing room, and unavailable items are refused **server-side**.
-- [ ] Insufficient-wallet payment is refused; no partial order or deduction is created.
-- [ ] Valid wallet checkout deducts once and writes an immutable transaction.
-- [ ] Double tap/retry does not create a duplicate charge/order.
-- [ ] Another user's token cannot change this user's wallet/order; direct client writes stay denied.
-- [ ] Cancel works only when received and refunds wallet payment once.
+- [x] Subtotal under $2 is refused, under $10 incurs $0.50 delivery, and $10+ is free.
+- [x] Server checks reject a closed store, a past or too-close slot, a missing room, and unavailable items.
+- [x] Insufficient wallet funds and a failed ledger write leave the balance and order records intact.
+- [x] A valid wallet checkout deducts once and writes an immutable transaction.
+- [x] Concurrent identical requests create one charge and one order.
+- [x] Owner-only access and locked direct writes protect order and wallet records.
+- [x] Cancelling a received wallet order refunds the payment once.
+- [ ] Walk through cash, wallet, connection retry and cancellation in Expo Go on a physical phone.
 
 **Proceed when:** A complete end-to-end order is correct **and** resists basic tampering/retry checks.
 
 ### Phase 11 — Add tracking, ratings, order history, and reorder
 
 **Objective:** Complete the post-checkout experience required by the brief.
+
+**Implementation checkpoint (2026-11-26):** Tracking displays persisted demo status through a focused polling effect. PocketBase transitions eligible orders at 15, 21 and 27 seconds from creation and accepts one rating per delivered order. The Orders tab adds store/status filters, saved order details and reorder at current prices. The [Phase 11 verification report](PHASE_11_VERIFICATION.md) records the automated results and physical-phone walkthrough.
 
 **Main tasks**
 
@@ -302,12 +315,13 @@ The [UniExpress React Native style guide](../REACT_NATIVE_STYLE_GUIDE.md) applie
 
 **Verification checklist**
 
-- [ ] Timeline advances in the demo and stops its timer on screen cleanup.
-- [ ] Server-owned status is not editable directly from the client.
-- [ ] Cancellation is absent after the Received state; ratings require persisted delivery.
-- [ ] A delivered order can be rated once, with a 1–5 value and optional comment.
-- [ ] History filters work, and User A cannot view User B's orders.
-- [ ] Reorder honors current stock, store restriction, options, and prices.
+- [x] PocketBase advances and persists the demo timeline and rejects direct client status writes.
+- [x] The tracking effect stops its timer during cleanup and ignores a late response.
+- [x] Cancellation requires Received status and rating requires persisted delivery.
+- [x] A delivered order can be rated once with 1–5 stars and an optional comment.
+- [x] History filters combine by store and status, and order data is owner-only.
+- [x] Reorder rebuilds the order at current prices and checks stock, store and options.
+- [ ] Walk through the timeline, timer cleanup, rating, history and reorder in Expo Go.
 
 **Proceed when:** Checkout → tracking → delivery → rating → history → reorder works on the phone.
 

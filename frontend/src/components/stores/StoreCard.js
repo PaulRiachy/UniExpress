@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   category: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontSize: 13,
     fontWeight: "600",
   },

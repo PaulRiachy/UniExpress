@@ -81,6 +81,12 @@ const StoreScreen = ({ navigation, route }) => {
       <Text style={styles.prep}>
         Average preparation · {store.preparation_minutes} min
       </Text>
+      {store.category === "Printing" && (
+        <Action
+          title="Set up a print job"
+          onPress={() => navigation.navigate("Printing", { storeId: store.id })}
+        />
+      )}
       <Action
         title="Refresh store"
         variant="text"
@@ -115,7 +121,7 @@ const StoreScreen = ({ navigation, route }) => {
           onRetry={refresh}
           empty={
             store?.category === "Printing"
-              ? "Printing jobs will be available in the printing phase."
+              ? "Use the print job form to choose pages, copies, and binding."
               : "No products are listed here yet. Pull down to refresh."
           }
         />
@@ -158,7 +164,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   category: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontWeight: "600",
     fontSize: 14,
   },
@@ -185,7 +191,7 @@ const styles = StyleSheet.create({
   group: {
     fontSize: 18,
     fontWeight: "700",
-    color: colors.primaryDark,
+    color: colors.primary,
     marginTop: 12,
     marginBottom: 14,
   },

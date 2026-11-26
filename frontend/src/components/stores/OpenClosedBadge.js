@@ -13,7 +13,7 @@ export default OpenClosedBadge;
 
 const styles = StyleSheet.create({
   badge: {
-    color: colors.primaryDark,
+    color: colors.primary,
     backgroundColor: colors.pale,
     fontWeight: "700",
     fontSize: 13,
