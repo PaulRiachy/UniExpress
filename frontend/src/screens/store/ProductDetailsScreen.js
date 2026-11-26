@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AddedToCartModal from "../../components/cart/AddedToCartModal";
@@ -8,7 +8,7 @@ import CatalogImage from "../../components/common/CatalogImage";
 import { Action } from "../../components/common/FormScreen";
 import OpenClosedBadge from "../../components/stores/OpenClosedBadge";
 import QuantitySelector from "../../components/products/QuantitySelector";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 import useStoreStatus from "../../hooks/useStoreStatus";
 import { getProductById } from "../../services/catalogService.js";
@@ -16,6 +16,7 @@ import { hasUnconfiguredOptions } from "../../utils/catalog.js";
 import { formatCurrency } from "../../utils/formatters.js";
 
 const ProductDetailsScreen = ({ navigation, route }) => {
+  const { colors, styles } = useStyles();
   const productId = route.params?.productId;
   const insets = useSafeAreaInsets();
   const { statusFor } = useStoreStatus();
@@ -63,7 +64,7 @@ const ProductDetailsScreen = ({ navigation, route }) => {
     !status.isOpen ||
     unconfiguredOptions ||
     !priceAvailable;
-  const refresh = () => setAttempt((value) => value + 1);
+  const retry = () => setAttempt((value) => value + 1);
 
   const handleAddToCart = async () => {
     if (unavailable || adding) return;
@@ -93,51 +94,66 @@ const ProductDetailsScreen = ({ navigation, route }) => {
 
   const details = product ? (
     <View style={styles.details}>
-      <CatalogImage uri={product.image} name={product.name} large />
-      <Text style={styles.store}>{store.name}</Text>
-      <Text accessibilityRole="header" style={styles.title}>
-        {product.name}
-      </Text>
-      <Text style={styles.price}>{formatCurrency(product.price_cents)}</Text>
-      <Text style={styles.description}>
-        {product.description || "No description is available for this product."}
-      </Text>
-      <Text
-        style={[
-          styles.availability,
-          !product.in_stock && { color: colors.error },
-        ]}
-      >
-        {product.in_stock ? "In stock" : "Out of stock · Unavailable"}
-      </Text>
-      <OpenClosedBadge status={status} />
-      <Text style={styles.description}>{status.message}</Text>
-      <View style={styles.options}>
-        <Text accessibilityRole="header" style={styles.label}>
-          Product options
-        </Text>
-        <Text style={styles.description}>
-          {unconfiguredOptions
-            ? "Options for this product are not available yet. Please check back later."
-            : "No sizes or extras are configured for this product."}
-        </Text>
-      </View>
-      <QuantitySelector
-        value={quantity}
-        onChange={setQuantity}
-        disabled={
-          adding || !product.in_stock || unconfiguredOptions || !priceAvailable
-        }
+      <CatalogImage
+        uri={product.image}
+        name={product.name}
+        large
+        placeholderIcon
       />
+      <View style={styles.heading}>
+        <Text style={styles.store}>{store.name}</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          {product.name}
+        </Text>
+        <View style={styles.availabilityRow}>
+          <OpenClosedBadge status={status} />
+          <Text
+            style={[
+              styles.availability,
+              !product.in_stock && { color: colors.error },
+            ]}
+          >
+            {product.in_stock ? "In stock" : "Out of stock"}
+          </Text>
+        </View>
+        <Text style={styles.description}>{status.message}</Text>
+      </View>
+      {!!product.description && (
+        <View style={styles.descriptionSection}>
+          <Text accessibilityRole="header" style={styles.label}>
+            Product details
+          </Text>
+          <Text style={styles.description}>{product.description}</Text>
+        </View>
+      )}
+      <View style={styles.purchaseRow}>
+        <View style={styles.purchaseGroup}>
+          <Text style={styles.detailLabel}>Price per item</Text>
+          <Text style={styles.price}>
+            {formatCurrency(product.price_cents)}
+          </Text>
+        </View>
+        <View style={styles.purchaseGroup}>
+          <Text style={styles.detailLabel}>Quantity</Text>
+          <QuantitySelector
+            compact
+            value={quantity}
+            onChange={setQuantity}
+            disabled={
+              adding ||
+              !product.in_stock ||
+              unconfiguredOptions ||
+              !priceAvailable
+            }
+          />
+        </View>
+      </View>
       <View style={styles.estimate}>
-        <Text style={styles.label}>Estimated item total</Text>
-        <Text style={styles.price}>
+        <Text style={styles.detailLabel}>Estimated item total</Text>
+        <Text style={styles.estimateAmount}>
           {unconfiguredOptions || !priceAvailable
             ? "Unavailable"
             : formatCurrency(product.price_cents * quantity)}
-        </Text>
-        <Text style={styles.description}>
-          Final prices and availability are confirmed at checkout.
         </Text>
       </View>
       <Action
@@ -156,19 +172,18 @@ const ProductDetailsScreen = ({ navigation, route }) => {
           {cartError}
         </Text>
       )}
-      <Action
-        title="Refresh product"
-        variant="text"
-        onPress={refresh}
-        disabled={loading || adding}
-      />
+      {unconfiguredOptions && (
+        <Text style={styles.description}>
+          This product can be ordered once its options are available.
+        </Text>
+      )}
     </View>
   ) : (
     <CatalogFeedback
       loading={loading}
       error={error}
       empty="This product is unavailable."
-      onRetry={refresh}
+      onRetry={retry}
     />
   );
   return (
@@ -185,8 +200,6 @@ const ProductDetailsScreen = ({ navigation, route }) => {
             paddingBottom: 24 + insets.bottom,
           },
         ]}
-        onRefresh={refresh}
-        refreshing={loading && !!product}
         ListHeaderComponent={details}
       />
       <AddedToCartModal
@@ -201,25 +214,27 @@ const ProductDetailsScreen = ({ navigation, route }) => {
 
 export default ProductDetailsScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
-    paddingTop: 24,
+    paddingTop: 16,
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
   },
   details: {
-    gap: 12,
+    gap: 14,
+  },
+  heading: {
+    gap: 6,
   },
   store: {
     color: colors.primary,
     fontSize: 15,
     fontWeight: "600",
-    marginTop: 8,
   },
   title: {
     fontSize: 28,
@@ -229,7 +244,7 @@ const styles = StyleSheet.create({
   },
   price: {
     color: colors.primary,
-    fontSize: 23,
+    fontSize: 27,
     fontWeight: "700",
   },
   description: {
@@ -242,9 +257,29 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
-  options: {
-    gap: 8,
-    marginTop: 16,
+  availabilityRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 10,
+  },
+  purchaseRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    gap: 12,
+  },
+  purchaseGroup: {
+    gap: 5,
+  },
+  detailLabel: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  descriptionSection: {
+    gap: 4,
   },
   label: {
     color: colors.text,
@@ -253,10 +288,19 @@ const styles = StyleSheet.create({
   },
   estimate: {
     backgroundColor: colors.pale,
-    padding: 16,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
     borderRadius: 12,
-    gap: 10,
-    marginBottom: 12,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: 8,
+  },
+  estimateAmount: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: "700",
   },
   error: {
     color: colors.error,
@@ -264,4 +308,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "center",
   },
-});
+}));

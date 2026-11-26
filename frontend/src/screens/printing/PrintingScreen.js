@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { Keyboard, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AddedToCartModal from "../../components/cart/AddedToCartModal";
 import CatalogFeedback from "../../components/common/CatalogFeedback";
 import FormScreen, { Action } from "../../components/common/FormScreen";
 import OpenClosedBadge from "../../components/stores/OpenClosedBadge";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 import useStoreStatus from "../../hooks/useStoreStatus";
 import { getStoreById } from "../../services/catalogService.js";
@@ -29,6 +29,7 @@ const fields = [
 ];
 
 const PrintingScreen = ({ navigation, route }) => {
+  const { styles } = useStyles();
   const { storeId, cartItemId } = route.params ?? {};
   const { items, printedPages, savePrintJob } = useCart();
   const { statusFor } = useStoreStatus();
@@ -213,7 +214,7 @@ const PrintingScreen = ({ navigation, route }) => {
 
 export default PrintingScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
     paddingHorizontal: 20,
@@ -242,4 +243,4 @@ const styles = StyleSheet.create({
     color: colors.error,
     lineHeight: 20,
   },
-});
+}));

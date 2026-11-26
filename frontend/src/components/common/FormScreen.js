@@ -6,14 +6,12 @@ import {
   Text,
   TextInput,
   Pressable,
-  StyleSheet,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHeaderHeight } from "@react-navigation/elements";
-import { colors, universityName } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import SingleSelect from "./SingleSelect";
 import DropdownSelect from "./DropdownSelect";
 
@@ -39,20 +37,24 @@ const FormScreen = ({
   values = {},
   onChange,
   children,
+  headerContent,
+  bottomContent,
   error,
   fieldErrors = {},
   message,
   busy,
   scrollForm = false,
+  centerContent = false,
   errorAttempt = 0,
 }) => {
+  const { styles } = useStyles();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
   const scrollRef = useRef(null);
   const inputRefs = useRef({});
   const fieldPositions = useRef({});
   const lastFocusedField = useRef(null);
   const [focusedField, setFocusedField] = useState(null);
+  const centerForm = scrollForm && centerContent;
 
   function revealField(key) {
     const fieldPosition = fieldPositions.current[key];
@@ -87,12 +89,14 @@ const FormScreen = ({
 
   const introduction = (
     <View style={styles.intro}>
-      <Text style={styles.brand}>UniExpress</Text>
-      <Text style={styles.identity}>{universityName}</Text>
-      <Text accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
-      <Text style={styles.subtitle}>Your campus, closer.</Text>
+      {headerContent ?? (
+        <>
+          <Text style={styles.brand}>UniExpress</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+        </>
+      )}
       {!!message && <Text style={styles.message}>{message}</Text>}
     </View>
   );
@@ -197,11 +201,16 @@ const FormScreen = ({
       {children}
     </View>
   );
+  const bottom = bottomContent && (
+    <View style={[styles.bottomContent, centerForm && styles.centeredBottom]}>
+      {bottomContent}
+    </View>
+  );
   return (
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={headerHeight}
+      keyboardVerticalOffset={insets.top}
     >
       {scrollForm ? (
         <ScrollView
@@ -214,9 +223,12 @@ const FormScreen = ({
             Platform.OS === "ios" ? "interactive" : "on-drag"
           }
         >
+          {centerForm && <View style={styles.centerSpacer} />}
           {introduction}
           {fields.map(renderField)}
           {footer}
+          {centerForm && <View style={styles.centerSpacer} />}
+          {bottom}
         </ScrollView>
       ) : (
         <FlatList
@@ -228,12 +240,45 @@ const FormScreen = ({
           contentContainerStyle={contentStyle}
           ListHeaderComponent={introduction}
           renderItem={({ item, index }) => renderField(item, index)}
-          ListFooterComponent={footer}
+          ListFooterComponent={
+            bottom ? (
+              <>
+                {footer}
+                {bottom}
+              </>
+            ) : (
+              footer
+            )
+          }
+          ListFooterComponentStyle={bottom ? styles.growingFooter : undefined}
         />
       )}
     </KeyboardAvoidingView>
   );
 };
+
+export function FormLink({ prompt, label, disabled, onPress }) {
+  const { styles } = useStyles();
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${prompt} ${label}`}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.formLink, pressed && styles.linkPressed]}
+    >
+      <Text style={styles.linkPrompt}>
+        {prompt}{" "}
+        <Text style={[styles.linkText, disabled && styles.disabledLink]}>
+          {label}
+        </Text>
+      </Text>
+    </Pressable>
+  );
+}
+
 export function Action({
   title,
   onPress,
@@ -242,6 +287,7 @@ export function Action({
   compact = false,
   accessibilityLabel,
 }) {
+  const { colors, styles } = useStyles();
   const isDestructive = variant === "destructive";
 
   return (
@@ -287,10 +333,10 @@ export function Action({
 
 export default FormScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   scroll: {
     flex: 1,
@@ -311,25 +357,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: colors.primary,
   },
-  identity: {
-    fontSize: 14,
-    lineHeight: 22,
-    color: colors.muted,
-    marginTop: 4,
-    textAlign: "center",
-    flexShrink: 1,
-  },
   title: {
     fontSize: 28,
     fontWeight: "700",
     color: colors.primary,
-    marginTop: 24,
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 16,
-    color: colors.muted,
-    marginTop: 8,
+    marginTop: 12,
     textAlign: "center",
   },
   field: {
@@ -348,7 +380,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: 8,
     color: colors.text,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     fontSize: 16,
   },
   focused: {
@@ -375,11 +407,46 @@ const styles = StyleSheet.create({
   footer: {
     gap: 12,
   },
+  bottomContent: {
+    marginTop: "auto",
+    paddingTop: 20,
+  },
+  centerSpacer: {
+    flexGrow: 1,
+  },
+  centeredBottom: {
+    marginTop: 0,
+  },
+  growingFooter: {
+    flexGrow: 1,
+  },
+  formLink: {
+    alignSelf: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    paddingHorizontal: 8,
+  },
+  linkPrompt: {
+    color: colors.muted,
+    fontSize: 14,
+    textAlign: "center",
+  },
+  linkText: {
+    color: colors.primary,
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
+  disabledLink: {
+    color: colors.muted,
+  },
+  linkPressed: {
+    opacity: 0.7,
+  },
   button: {
     minHeight: 48,
     borderRadius: 8,
     padding: 14,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryFill,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -389,31 +456,31 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   secondary: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.primary,
   },
   destructive: {
-    backgroundColor: "#FFF0ED",
+    backgroundColor: colors.errorSurface,
     borderColor: colors.error,
   },
   destructivePressed: {
-    backgroundColor: "#FCE2DD",
+    backgroundColor: colors.errorPressed,
   },
   destructiveText: {
     color: colors.error,
   },
   disabled: {
-    backgroundColor: "#ECEDEE",
+    backgroundColor: colors.disabledSurface,
     borderColor: colors.gray,
   },
   buttonText: {
     fontSize: 20,
     fontWeight: "700",
-    color: colors.white,
+    color: colors.onPrimary,
     textAlign: "center",
   },
   compactButtonText: {
     fontSize: 14,
   },
-});
+}));

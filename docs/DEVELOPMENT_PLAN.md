@@ -275,7 +275,7 @@ The printing form reads the active PocketBase pricing policy. Its integer-cent e
 **Main tasks**
 
 1. Build `CheckoutScreen.js`, `deliveryService.js`, `pricingService.js`, `orderService.js`, `walletService.js`, and `WalletScreen.js`.
-2. Let users choose a seeded building, required room number, a valid **future class-break slot**, and **wallet** or **simulated cash**. Disable slots already passed or too close to the store's preparation time.
+2. Let users choose a seeded building and required room number manually or fill both from a saved location. Require a valid **future class-break slot** and **wallet** or **simulated cash**. Disable slots already passed or too close to the store's preparation time.
 3. Show a checkout estimate but send only cart item IDs/options or print specifications, location, slot/date, payment method, and a unique request identifier to PocketBase—**never trust client-supplied prices or user IDs**.
 4. Implement a small authenticated `backend/pb_hooks/checkout.pb.js` route to recalculate prices and validate stock, one-store rule, printing limits, store opening hours, preparation lead time, slot, minimum subtotal, fee, and wallet sufficiency. Create the order/items and wallet deduction/transaction **atomically**, with duplicate-submission protection.
 5. Implement a tightly scoped **demo top-up** route and an authorized order cancellation/refund route (cancel only in `received` status). Only server code writes wallet balances, transactions, order totals, and status. Use PocketBase server APIs supported by the **pinned version**.

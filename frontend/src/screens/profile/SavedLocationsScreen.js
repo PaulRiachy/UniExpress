@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Text, View } from "react-native";
 
 import FormScreen, { Action } from "../../components/common/FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import * as delivery from "../../services/deliveryService";
 
 const locationFields = [
@@ -13,6 +13,7 @@ const locationFields = [
 const emptyLocation = { label: "", room: "", building: "" };
 
 const SavedLocationsScreen = () => {
+  const { styles } = useStyles();
   const [locations, setLocations] = useState([]);
   const [buildings, setBuildings] = useState([]);
   const [values, setValues] = useState(emptyLocation);
@@ -108,7 +109,9 @@ const SavedLocationsScreen = () => {
         horizontal
         data={buildings}
         keyExtractor={(item) => item.id}
-        ListEmptyComponent={<Text>No available buildings. Retry loading.</Text>}
+        ListEmptyComponent={
+          !busy && <Text style={styles.detail}>No available buildings.</Text>
+        }
         renderItem={({ item }) => (
           <View style={styles.buildingChoice}>
             <Action
@@ -129,24 +132,26 @@ const SavedLocationsScreen = () => {
       {!!editing && (
         <Action title="Cancel Editing" disabled={busy} onPress={reset} />
       )}
-      <Action
-        variant="secondary"
-        title="Refresh Locations"
-        disabled={busy}
-        onPress={() => run(load)}
-      />
+      {!!error && (
+        <Action
+          variant="secondary"
+          title="Retry loading locations"
+          disabled={busy}
+          onPress={() => run(load)}
+        />
+      )}
       <FlatList
         data={locations}
         scrollEnabled={false}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
-          <Text>
+          <Text style={styles.detail}>
             {busy ? "Loading locations..." : "No saved locations yet."}
           </Text>
         }
         renderItem={({ item }) => (
           <View style={styles.locationCard}>
-            <Text>
+            <Text style={styles.detail}>
               {item.label} / {item.expand?.building?.code || "Building"} / Room{" "}
               {item.room}
             </Text>
@@ -171,7 +176,7 @@ const SavedLocationsScreen = () => {
 
 export default SavedLocationsScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   buildingLabel: {
     fontSize: 16,
     fontWeight: "600",
@@ -180,6 +185,9 @@ const styles = StyleSheet.create({
   buildingChoice: {
     marginRight: 12,
   },
+  detail: {
+    color: colors.text,
+  },
   locationCard: {
     padding: 16,
     marginVertical: 8,
@@ -187,4 +195,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pale,
     borderRadius: 8,
   },
-});
+}));

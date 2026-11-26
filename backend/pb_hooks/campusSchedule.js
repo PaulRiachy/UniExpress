@@ -34,7 +34,8 @@ function getHours(app, store, weekday) {
   );
   if (!record || record.getBool("is_closed")) return null;
   const opens = minutes(record.getString("opens_at"));
-  const closes = minutes(record.getString("closes_at"));
+  const closesAt = record.getString("closes_at");
+  const closes = closesAt === "24:00" ? 1440 : minutes(closesAt);
   return opens !== null && closes !== null && closes > opens
     ? { opens, closes }
     : null;

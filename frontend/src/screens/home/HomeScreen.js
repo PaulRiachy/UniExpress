@@ -1,30 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Action } from "../../components/common/FormScreen";
 import CatalogFeedback from "../../components/common/CatalogFeedback";
 import FilterChips from "../../components/common/FilterChips";
 import CampusSummary from "../../components/home/CampusSummary";
 import StoreCard from "../../components/stores/StoreCard";
-import { colors, universityName } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useAuth from "../../hooks/useAuth";
 import useStoreStatus from "../../hooks/useStoreStatus";
 import { getStores } from "../../services/catalogService.js";
 import { getDeliverySlots } from "../../services/deliveryService.js";
 import { getBalance } from "../../services/walletService.js";
-import { checkPocketBaseHealth } from "../../services/pocketbase";
 import { filterStores } from "../../utils/catalog.js";
-import { getNextCandidateSlot } from "../../utils/campusTime.js";
 
 const HomeScreen = ({ navigation }) => {
+  const { colors, styles } = useStyles();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const { now, statusFor } = useStoreStatus();
@@ -40,11 +31,6 @@ const HomeScreen = ({ navigation }) => {
     error: "",
   });
   const [slots, setSlots] = useState({ loading: true, value: [], error: "" });
-  const [connection, setConnection] = useState({
-    status: "checking",
-    message: "Checking PocketBase API…",
-  });
-  const [connectionAttempt, setConnectionAttempt] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,7 +40,7 @@ const HomeScreen = ({ navigation }) => {
       setStores([]);
       setBalance({ loading: true, value: null, error: "" });
       setSlots({ loading: true, value: [], error: "" });
-      // Banner failures must not block browsing.
+      // Summary failures must not block browsing.
       getStores()
         .then((records) => {
           if (active) setStores(records);
@@ -88,15 +74,6 @@ const HomeScreen = ({ navigation }) => {
     }, [attempt, user?.id])
   );
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setConnection({ status: "checking", message: "Checking PocketBase API…" });
-    checkPocketBaseHealth({ signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setConnection(result);
-    });
-    return () => controller.abort();
-  }, [connectionAttempt]);
-
   const categories = useMemo(
     () => [
       { label: "All", value: "" },
@@ -110,27 +87,16 @@ const HomeScreen = ({ navigation }) => {
     () => filterStores(stores, search, category),
     [stores, search, category]
   );
-  const nextSlot = getNextCandidateSlot(slots.value, now);
-  const refresh = () => {
-    setAttempt((value) => value + 1);
-    setConnectionAttempt((value) => value + 1);
-  };
+  const refresh = () => setAttempt((value) => value + 1);
   const firstName = user?.name?.trim().split(/\s+/)[0];
 
   const header = (
     <View>
-      <Text style={styles.brand}>UniExpress</Text>
-      <Text style={styles.university}>{universityName}</Text>
-      <Text accessibilityRole="header" style={styles.welcome}>
-        Hello{firstName ? `, ${firstName}` : ""}!
-      </Text>
-      <Text style={styles.subtitle}>
-        Your campus essentials, delivered between classes.
-      </Text>
       <CampusSummary
+        firstName={firstName}
         balance={balance}
         slots={slots}
-        nextSlot={nextSlot}
+        now={now}
         onRetry={refresh}
       />
       <View style={styles.search}>
@@ -167,7 +133,7 @@ const HomeScreen = ({ navigation }) => {
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Refresh campus stores and banner"
+          accessibilityLabel="Refresh campus stores and summary"
           disabled={loading}
           onPress={refresh}
           style={styles.refresh}
@@ -177,28 +143,6 @@ const HomeScreen = ({ navigation }) => {
           </Text>
         </Pressable>
       </View>
-    </View>
-  );
-
-  const footer = (
-    <View style={styles.connection}>
-      <Text accessibilityLiveRegion="polite" style={styles.connectionText}>
-        PocketBase:{" "}
-        {connection.status === "connected"
-          ? "Connected"
-          : connection.status === "checking"
-            ? "Checking…"
-            : "Unreachable / not configured"}
-      </Text>
-      {connection.status !== "connected" && (
-        <Text style={styles.hint}>{connection.message}</Text>
-      )}
-      <Action
-        variant="text"
-        title="Check connection"
-        disabled={connection.status === "checking"}
-        onPress={() => setConnectionAttempt((value) => value + 1)}
-      />
     </View>
   );
 
@@ -217,7 +161,6 @@ const HomeScreen = ({ navigation }) => {
       onRefresh={refresh}
       refreshing={loading && stores.length > 0}
       ListHeaderComponent={header}
-      ListFooterComponent={footer}
       ListEmptyComponent={
         <CatalogFeedback
           loading={loading}
@@ -243,44 +186,16 @@ const HomeScreen = ({ navigation }) => {
 
 export default HomeScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
     paddingVertical: 24,
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
-  },
-  brand: {
-    color: colors.primary,
-    fontSize: 27,
-    fontWeight: "800",
-  },
-  university: {
-    color: colors.muted,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 4,
-  },
-  welcome: {
-    color: colors.text,
-    fontSize: 25,
-    fontWeight: "700",
-    marginTop: 24,
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 6,
-  },
-  hint: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 19,
   },
   search: {
     flexDirection: "row",
@@ -325,16 +240,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 8,
   },
-  connection: {
-    padding: 14,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    marginTop: 12,
-    gap: 6,
-  },
-  connectionText: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 20,
-  },
-});
+}));

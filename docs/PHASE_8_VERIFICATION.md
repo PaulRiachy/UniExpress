@@ -6,13 +6,14 @@ Implemented 2026-11-17 for the current PocketBase dataset. **Final acceptance is
 
 ## Functionality
 
-- Home displays UniExpress/Université Antonine, the signed-in user's first name, a wallet/next-break banner, store-name search, categories derived from backend store records, tappable store cards and the existing compact PocketBase connectivity check.
+- Home opens with the signed-in user's first name and a compact **Balance** on the right. Today's break schedule appears above store-name search, category filters and tappable store cards.
 - Search trims outer whitespace, matches case-insensitively, combines with category selection and provides a labelled clear action and empty results state. All returns to the complete active catalog.
 - Closed stores stay browsable, display Closed and explain that ordering is unavailable. Cards include optional logo/fallback, backend category/description and preparation minutes.
 - Existing `Store` and `ProductDetails` stack routes receive only `storeId`/`productId`. They fetch current backend records. Authentication gating and the navigator hierarchy are unchanged.
 - Store products are sorted/grouped by category with category headers as `FlatList` items. Out-of-stock products remain visible. Product details include image/fallback, description, store, base price, availability, quantity and an estimated item total. Cart controls are disabled; there are no fake cart updates.
-- Initial loading, empty/error states and retry/refresh are implemented on each catalog screen. Missing or broken image URLs use a simple initial-letter fallback. Responses after screen blur/unmount are ignored.
-- The existing blue theme and correctly encoded shared university name are reused. Login, Sign Up, department dropdown and field validation files were not changed.
+- Store and Product Details load on focus and offer a retry after an error. Home and Orders provide regular refresh controls. Wallet and Saved Locations show their reload actions only during error recovery.
+- Missing or broken product images show a picture placeholder. Home uses the bundled store photos when a store logo is missing or fails to load. Responses after screen blur/unmount are ignored.
+- The catalog and Home summary use the shared light and dark theme colors.
 
 ## Files created
 
@@ -50,34 +51,50 @@ Read the required three project documents, `AGENTS.md`, original five-page PDF, 
 
 Catalog/hours/category/product/slot list and view rules are public; their writes are locked. Wallet list/view rules require `user = @request.auth.id`; all client wallet writes stay locked. Pricing reads require active records and writes are locked. No rules were changed. The existing suite revalidated anonymous/owner/unrelated-user access and authoritative write denials.
 
-Home performs one store request including daily hours, one wallet request and one slot request per focus/refresh; banner reads resolve independently. Store loads store/categories/products once per focus/refresh. Product details uses one expanded product request. Search, categories, quantity and clock changes make no network requests. There is no shared backend-data cache that could retain private balances across users.
+Home performs one store request including daily hours, one wallet request and one slot request per focus/refresh. Summary reads resolve independently. Store loads the store, categories, and products on focus or after an error retry. Product Details uses one expanded product request each time it loads. Search, categories, quantity and clock changes make no network requests. There is no shared backend-data cache that could retain private balances across users.
 
 ## Campus opening hours
 
 - `Intl.DateTimeFormat` explicitly uses `Asia/Beirut`; device timezone is irrelevant. Its timezone database supplies winter/summer offsets.
 - `weekday` is Sunday=0 through Saturday=6. Parse validated `HH:mm` times into minutes; use the campus weekday's record and `opens <= current time < closes`.
-- Inactive stores, explicit closed days, missing hours and invalid/non-increasing windows display Closed. Seeded hours are 08:00–17:00 Monday–Friday with closed weekends. No schedule is invented.
+- Inactive stores, explicit closed days, missing hours and invalid/non-increasing windows display Closed. The demo Cafeteria shows **Open 24 hours** on all seven days after the testing migration. The other demo stores use 08:00–17:00 Monday–Friday with closed weekends.
 - `useStoreStatus` refreshes the clock on screen focus, app foreground and every 15 seconds while active; it clears the interval and AppState subscription on blur/unmount. All cards on a screen share one clock.
-- Overnight/24-hour and holiday semantics are not defined in current data; non-increasing windows safely display unavailable. Final order eligibility still belongs to trusted Phase 10 logic.
+- A daily window of `00:00–24:00` covers the entire Beirut calendar day. Both catalog status and trusted checkout recognize the closing boundary.
+
+## Store banners
+
+The opened store screen displays the full banner photo above the store name, category, status and description. Hours and preparation time appear beneath the description. The same four JPEGs ship in `frontend/assets/store-banners/` and fill the Home card thumbnails. Store descriptions come from PocketBase and describe the offerings in each demo store. [Pexels License](https://www.pexels.com/license/)
+
+| Store | Original photo |
+| --- | --- |
+| Cafeteria | [Modern cafeteria salad bar](https://www.pexels.com/photo/buffet-salad-bar-in-modern-cafeteria-setting-36627080/) |
+| Coffee Corner | [Espresso machine on a cafe counter](https://www.pexels.com/photo/modern-coffee-shop-interior-with-espresso-machine-37697621/) |
+| Bookstore & Stationery | [Pastel school supplies](https://www.pexels.com/photo/pastel-colored-school-supplies-6192763/) |
+| Printing Office | [Printer and paper in an office](https://www.pexels.com/photo/modern-printer-with-paper-in-office-4792283/) |
 
 ## Products, quantities and options
 
 - The database contains 25 products: 8 cafeteria, 8 coffee and 9 stationery, with Ruler out of stock. Printing Office has a category but no products, as documented for the later simulated printing form. The empty store is intentional.
-- `logo` and `image` are optional **URL fields**, not PocketBase file fields; all seeded values are empty. No file SDK calls, uploads or invented image URLs were added.
+- The original seed leaves the optional `logo` and `image` URL fields blank. A later migration adds representative catalog photos through [the photo manifest](../backend/seed/product-photos.json).
+- Product details place the large photo first and the description between the opening-hours message and the unit price. The unit price sits beside the light gray quantity stepper, and the estimate uses pale blue. The catalog and cart show smaller versions of the same photos.
+- All 25 demo products have short descriptions. The two notebooks are listed as **Classic Notebook** and **Spiral Notebook**. The product IDs, prices and stock are preserved.
+- Catalog photo verification passed for all 25 HTTPS links. The migration preserved a custom image and renamed product in a disposable database. The app's configured PocketBase endpoint returned all 25 photo URLs after the local migration. The Android and iOS exports and Phase 8–11 checks passed. The visual phone check is pending.
 - Quantity is a local integer bounded to **1–99**; the decrement/increment controls disable at the limits. Out-of-stock products and unknown option/price configurations disable quantity editing. Closed-store browsing still permits preview estimates; purchase actions remain disabled everywhere.
 - Currency formatting and `price_cents * quantity` use integer cents; totals are labelled estimates. No fees, wallet deductions, order writes or final prices are calculated here.
-- Every actual `options_json` is `[]`. `docs/pocketbase-setup.md` explicitly says there are no seeded paid extras/sizes and later option-price changes need agreement/versioning. The UI therefore shows a no-options state. Null/absent options are also safe. Nonempty options display an unavailable state and suppress estimates instead of guessing a shape or charge.
+- Every seeded `options_json` is `[]`, so the product screen omits the options section. Missing options are handled the same way. Nonempty unconfigured options display an unavailable state and suppress estimates.
 - **Remaining data-contract requirement:** There is no populated size/extra structure to implement or verify. Selection and option pricing are not claimed complete. Agree and version that structure/sample data before adding populated option support; no schema/seed correction was made silently.
 
-## Home banner and preserved health check
+## Home campus summary
 
-- `getBalance()` returns the current owner's integer balance or `null` for an uninitialized wallet. The local database has no wallet records, so “Not initialized” is expected. A real zero displays `$0.00`. Home never initializes, edits or tops up a wallet.
-- The next-break display chooses today's next active window whose start is strictly after campus time and whose end follows its start. It recomputes with the shared clock without polling the API. After the last start, it shows “No later slot today”.
-- Slots are recurring `HH:mm` records with no date, operating-day or holiday fields. Home labels them informational candidates in Beirut time. It does not invent a tomorrow calendar or enforce preparation cutoffs; selected-date/calendar/preparation/store validation belongs to Phase 10.
-- Missing data and read failures have separate banner states and retry. Wallet/slot failures do not hide stores.
-- Home still calls the unchanged `checkPocketBaseHealth` service with abort cleanup, displays Connected/Checking/Unreachable, and provides Check connection. It does not import the SDK or expose admin information.
+- The 2026-11-26 Home layout update puts the read-only balance in a compact card beside the greeting. The label and amount are centered, and the card fits the displayed text within the space available. A zero balance displays `$0.00`, and a missing wallet displays “Not set up”.
+- The schedule shows today's Beirut date and the remaining break count, with the next break's time range below them. Each break stops counting at its start time. After the last start, the summary reads “0 breaks left” and “No more breaks today.” The shared Home clock refreshes the date and schedule at Beirut midnight.
+- Slots are recurring `HH:mm` records. Home shows the campus timetable, and checkout validates eligibility against the store's hours and preparation time.
+- Loading, empty and error states appear in the summary. Balance and slot errors offer a retry while stores remain browsable.
+- Login calls the PocketBase health service and aborts its request when the screen loses focus. The bottom status can be tapped to check again. Home reports catalog failures through its existing loading and retry states.
 
 ## Automated checks executed
+
+The Home layout update passed the Phase 8 suite, including break start, the final break, Beirut midnight, chronological order and invalid slot filtering. Mocked component checks verified the balance text, date, count, next break time, loading, empty state and retry in both themes. Android and iOS Expo exports passed. The on-device layout check is pending.
 
 | Check | Result |
 |---|---|
@@ -101,8 +118,8 @@ The new integration test uses only Node built-ins, the installed SDK through ser
 3. Browse each store and product; check ID correctness, back behavior, tabs, product grouping, image/fallback, descriptions/currency and Ruler's unavailable state. Printing Office should show the intentional empty state.
 4. Check quantities at 1 and 99 and changing estimates. No add action may change the cart. Confirm the no-options state; populated options cannot be accepted until their contract is defined.
 5. Confirm Open/Closed in Beirut time while the phone uses another timezone. Background/resume around opening/closing and slot boundaries; check visible status updates and that leaving screens stops their clocks.
-6. Confirm missing wallet data displays “Not initialized”; in a separate synthetic backend fixture, check zero and funded balances plus account switching. Home must offer no edit/top-up. Check today's slot and no-later-slot state.
-7. Stop/restart the phone's PocketBase connection, exercise store/product/banner retries and Check connection; verify helpful errors and successful recovery. Refresh after an admin edits synthetic catalog data.
+6. Check the balance beside the greeting with missing, zero and funded wallets. Confirm today's Beirut date, the break count and the next break time. At a break start, check that the count drops and the next time updates. After the last start, check “No more breaks today.” Check both themes and large text sizes.
+7. Check the small PocketBase status on Login, then exercise store, product and campus summary retries on Home after restoring the connection. Refresh after an admin edits synthetic catalog data.
 8. Recheck login, registration, logout, protected navigation, profile editing, saved-location CRUD, field-specific validation and the department dropdown. Automated service regressions passed; the physical UI has not been exercised.
 
 Next checkpoint: complete this Phase 8 device walkthrough and agree populated option data if needed. Do not begin Phase 9 automatically.

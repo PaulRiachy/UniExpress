@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 
 const DropdownSelect = ({
   label,
@@ -21,9 +21,15 @@ const DropdownSelect = ({
   disabledOptions = [],
   error,
 }) => {
+  const { colors, styles } = useStyles();
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
   const prompt = `Select ${label.toLowerCase()}`;
+  const choices = options.map((option) =>
+    typeof option === "string" ? { label: option, value: option } : option
+  );
+  const selectedLabel = choices.find((item) => item.value === value)?.label;
+  const displayValue = selectedLabel || value || prompt;
   function close() {
     setOpen(false);
   }
@@ -34,7 +40,7 @@ const DropdownSelect = ({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint={`Opens ${label.toLowerCase()} choices`}
-        accessibilityValue={{ text: value || prompt }}
+        accessibilityValue={{ text: displayValue }}
         accessibilityState={{ expanded: open, disabled: !!disabled }}
         disabled={disabled}
         onPress={() => {
@@ -49,7 +55,7 @@ const DropdownSelect = ({
         ]}
       >
         <Text style={[styles.value, !value && { color: colors.muted }]}>
-          {value || prompt}
+          {displayValue}
         </Text>
         <View accessible={false} pointerEvents="none" style={styles.iconSlot}>
           <View
@@ -90,25 +96,26 @@ const DropdownSelect = ({
               {prompt}
             </Text>
             <FlatList
-              data={options}
-              keyExtractor={(item) => item}
+              data={choices}
+              keyExtractor={(item) => item.value}
               keyboardShouldPersistTaps="handled"
               ItemSeparatorComponent={() => <View style={styles.divider} />}
               renderItem={({ item }) => {
-                const unavailable = disabledOptions.includes(item);
+                const unavailable = disabledOptions.includes(item.value);
+                const selected = item.value === value;
                 return (
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{
-                      checked: item === value,
+                      checked: selected,
                       disabled: unavailable,
                     }}
                     disabled={unavailable}
                     onPress={() => {
-                      onChange(item);
+                      onChange(item.value);
                       close();
                     }}
-                    style={[styles.option, item === value && styles.selected]}
+                    style={[styles.option, selected && styles.selected]}
                   >
                     <View style={styles.optionName}>
                       <Text
@@ -117,7 +124,7 @@ const DropdownSelect = ({
                           unavailable && styles.unavailable,
                         ]}
                       >
-                        {item}
+                        {item.label}
                       </Text>
                       {unavailable && (
                         <Text style={styles.unavailable}>Unavailable</Text>
@@ -127,10 +134,10 @@ const DropdownSelect = ({
                       accessible={false}
                       style={[
                         styles.radio,
-                        item === value && { borderColor: colors.primary },
+                        selected && { borderColor: colors.primary },
                       ]}
                     >
-                      {item === value && <View style={styles.radioDot} />}
+                      {selected && <View style={styles.radioDot} />}
                     </View>
                   </Pressable>
                 );
@@ -152,7 +159,7 @@ const DropdownSelect = ({
 
 export default DropdownSelect;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   label: {
     color: colors.text,
     fontSize: 15,
@@ -168,7 +175,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   value: {
     color: colors.text,
@@ -196,7 +203,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.35)",
+    backgroundColor: colors.scrim,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
@@ -204,7 +211,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: "100%",
     maxWidth: 520,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
   },
@@ -270,4 +277,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 16,
   },
-});
+}));

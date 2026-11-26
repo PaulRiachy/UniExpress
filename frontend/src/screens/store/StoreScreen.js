@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CatalogFeedback from "../../components/common/CatalogFeedback";
@@ -7,7 +7,8 @@ import CatalogImage from "../../components/common/CatalogImage";
 import { Action } from "../../components/common/FormScreen";
 import OpenClosedBadge from "../../components/stores/OpenClosedBadge";
 import ProductCard from "../../components/products/ProductCard";
-import { colors } from "../../constants/theme";
+import { storeImages } from "../../constants/storeImages";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useStoreStatus from "../../hooks/useStoreStatus";
 import {
   getStoreById,
@@ -17,6 +18,7 @@ import {
 import { groupProducts } from "../../utils/catalog.js";
 
 const StoreScreen = ({ navigation, route }) => {
+  const { styles } = useStyles();
   const storeId = route.params?.storeId;
   const insets = useSafeAreaInsets();
   const { statusFor } = useStoreStatus();
@@ -65,18 +67,39 @@ const StoreScreen = ({ navigation, route }) => {
     [products, categories]
   );
   const status = statusFor(store);
-  const refresh = () => setAttempt((value) => value + 1);
+  const banner = storeImages.get(store?.category);
+  const retry = () => setAttempt((value) => value + 1);
   const header = store ? (
     <View style={styles.header}>
-      <CatalogImage uri={store.logo} name={store.name} />
-      <Text style={styles.category}>{store.category}</Text>
-      <Text accessibilityRole="header" style={styles.title}>
-        {store.name}
-      </Text>
-      {!!store.description && (
-        <Text style={styles.description}>{store.description}</Text>
+      {banner && (
+        <View style={styles.banner}>
+          <Image
+            accessible={false}
+            source={banner}
+            resizeMode="cover"
+            style={styles.bannerImage}
+          />
+        </View>
       )}
-      <OpenClosedBadge status={status} />
+      <View style={styles.storeInfo}>
+        <Text style={styles.category}>{store.category}</Text>
+        <View style={styles.titleRow}>
+          {!!store.logo && (
+            <CatalogImage
+              uri={store.logo}
+              name={store.name}
+              style={styles.logo}
+            />
+          )}
+          <Text accessibilityRole="header" style={styles.title}>
+            {store.name}
+          </Text>
+          <OpenClosedBadge status={status} />
+        </View>
+        {!!store.description && (
+          <Text style={styles.description}>{store.description}</Text>
+        )}
+      </View>
       <Text style={styles.description}>{status.message}</Text>
       <Text style={styles.prep}>
         Average preparation · {store.preparation_minutes} min
@@ -87,12 +110,6 @@ const StoreScreen = ({ navigation, route }) => {
           onPress={() => navigation.navigate("Printing", { storeId: store.id })}
         />
       )}
-      <Action
-        title="Refresh store"
-        variant="text"
-        onPress={refresh}
-        disabled={loading}
-      />
       <Text accessibilityRole="header" style={styles.section}>
         Products
       </Text>
@@ -111,18 +128,16 @@ const StoreScreen = ({ navigation, route }) => {
           paddingBottom: 24 + insets.bottom,
         },
       ]}
-      onRefresh={refresh}
-      refreshing={loading && !!store}
       ListHeaderComponent={header}
       ListEmptyComponent={
         <CatalogFeedback
           loading={loading}
           error={error}
-          onRetry={refresh}
+          onRetry={retry}
           empty={
             store?.category === "Printing"
               ? "Use the print job form to choose pages, copies, and binding."
-              : "No products are listed here yet. Pull down to refresh."
+              : "No products are listed here yet."
           }
         />
       }
@@ -148,13 +163,13 @@ const StoreScreen = ({ navigation, route }) => {
 
 export default StoreScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
-    paddingTop: 24,
+    paddingTop: 16,
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
@@ -163,12 +178,37 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 8,
   },
+  banner: {
+    width: "100%",
+    aspectRatio: 5 / 3,
+    borderRadius: 16,
+    backgroundColor: colors.pale,
+    overflow: "hidden",
+  },
+  bannerImage: {
+    width: "100%",
+    height: "100%",
+  },
+  storeInfo: {
+    gap: 6,
+  },
   category: {
     color: colors.primary,
     fontWeight: "600",
     fontSize: 14,
   },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+  },
   title: {
+    flex: 1,
     fontSize: 27,
     lineHeight: 34,
     color: colors.text,
@@ -195,4 +235,4 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 14,
   },
-});
+}));

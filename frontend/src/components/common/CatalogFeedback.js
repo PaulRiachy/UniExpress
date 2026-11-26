@@ -1,8 +1,9 @@
-import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { Action } from "./FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 
 const CatalogFeedback = ({ loading, error, empty, onRetry }) => {
+  const { colors, styles } = useStyles();
   return (
     <View style={styles.container}>
       {loading && <ActivityIndicator color={colors.primary} size="large" />}
@@ -21,7 +22,7 @@ const CatalogFeedback = ({ loading, error, empty, onRetry }) => {
 
 export default CatalogFeedback;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     paddingVertical: 24,
     gap: 16,
@@ -32,4 +33,4 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: "center",
   },
-});
+}));

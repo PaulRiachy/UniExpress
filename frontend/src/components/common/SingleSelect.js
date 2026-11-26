@@ -1,6 +1,7 @@
-import { FlatList, Pressable, Text, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { FlatList, Pressable, Text } from "react-native";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 const SingleSelect = ({ label, options, value, onChange, disabled, error }) => {
+  const { colors, styles } = useStyles();
   return (
     <FlatList
       data={options}
@@ -47,7 +48,7 @@ const SingleSelect = ({ label, options, value, onChange, disabled, error }) => {
 
 export default SingleSelect;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   label: {
     color: colors.text,
     fontWeight: "600",
@@ -75,4 +76,4 @@ const styles = StyleSheet.create({
     color: colors.error,
     marginBottom: 8,
   },
-});
+}));

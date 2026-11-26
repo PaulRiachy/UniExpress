@@ -120,11 +120,20 @@ async function main() {
   await authService.login(values.email,password);
   const serviceUser = authService.getCurrentUser();
   assert.ok(serviceUser);
+  assert.equal(serviceUser.dark_mode,false);
+  await authService.updateDarkMode(true);
+  assert.equal(authService.getCurrentUser().dark_mode,true);
+  authService.logout();
+  await authService.login(values.email,password);
+  assert.equal(authService.getCurrentUser().dark_mode,true);
   await authService.updateProfile({...serviceUser,name:'Updated Service Name',verified:true,account_type:'staff'});
   const fetched = await authService.fetchProfile();
   assert.equal(fetched.name,'Updated Service Name');
   assert.equal(fetched.verified,false);
   assert.equal(fetched.account_type,'student');
+  assert.equal(fetched.dark_mode,true);
+  await authService.updateDarkMode(false);
+  assert.equal((await authService.fetchProfile()).dark_mode,false);
   const svcBuildings = await deliveryService.getBuildings();
   const loc = await deliveryService.saveLocation({label:'Service location',room:'101',building:svcBuildings[0].id});
   await deliveryService.saveLocation({label:'Service location',room:'202',building:svcBuildings[0].id},loc.id);
@@ -187,6 +196,7 @@ async function main() {
   expect(await api('DELETE','users','records/'+a.id,undefined,authA),403);
   expect(await api('PATCH','users','records/'+a.id,{phone:'11111111'},authA),200);
   expect(await api('PATCH','users','records/'+a.id,{phone:'22222222'},authB),404);
+  expect(await api('PATCH','users','records/'+a.id,{dark_mode:true},authB),404);
   for (const payload of [{verified:true},{email:'other@ua.edu.lb'},{university_id:'CHANGED'},
     {account_type:'staff'},{password:password+'x',passwordConfirm:password+'x'}]) {
     expect(await api('PATCH','users','records/'+a.id,payload,authA),404);

@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { MAX_PRINT_PAGES } from "../../utils/calculations.js";
 import { formatCurrency } from "../../utils/formatters.js";
 
 const CartTotals = ({ subtotalCents, printedPages }) => {
+  const { styles } = useStyles();
   return (
     <View style={styles.summary}>
       <Text accessibilityRole="header" style={styles.label}>
@@ -27,7 +28,7 @@ const CartTotals = ({ subtotalCents, printedPages }) => {
 
 export default CartTotals;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   summary: {
     backgroundColor: colors.pale,
     borderRadius: 12,
@@ -48,4 +49,4 @@ const styles = StyleSheet.create({
     color: colors.muted,
     lineHeight: 20,
   },
-});
+}));

@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import CartItem from "../../components/cart/CartItem";
 import CartTotals from "../../components/cart/CartTotals";
 import { Action } from "../../components/common/FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 
 const CartScreen = ({ navigation }) => {
+  const { styles } = useStyles();
   const insets = useSafeAreaInsets();
   const {
     items,
@@ -106,6 +107,7 @@ const CartScreen = ({ navigation }) => {
           error={quantityError?.id === item.id ? quantityError.message : ""}
         />
       )}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
       ListFooterComponent={
         items.length > 0 ? (
           <View style={styles.footer}>
@@ -134,10 +136,10 @@ const CartScreen = ({ navigation }) => {
 
 export default CartScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
     width: "100%",
@@ -154,9 +156,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingBottom: 14,
+  },
+  separator: {
+    height: 12,
   },
   count: {
     color: colors.primary,
@@ -187,4 +190,4 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 12,
   },
-});
+}));

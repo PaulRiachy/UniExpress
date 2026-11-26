@@ -1,16 +1,81 @@
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { clampQuantity, MAX_PRODUCT_QUANTITY } from "../../utils/catalog.js";
 
+const holdDelay = 350;
+const repeatDelay = 90;
+
 const QuantitySelector = ({ value, onChange, disabled, compact = false }) => {
-  function button(label, title, next, blocked) {
+  const { colors, styles } = useStyles();
+  const [previewQuantity, setPreviewQuantity] = useState(null);
+  const hold = useRef(null);
+  const displayQuantity = previewQuantity ?? value;
+
+  useEffect(() => {
+    return () => {
+      clearInterval(hold.current?.timer);
+      hold.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (disabled && hold.current && !hold.current.finishing) {
+      clearInterval(hold.current.timer);
+      hold.current = null;
+      setPreviewQuantity(null);
+    }
+  }, [disabled]);
+
+  function startHold(step) {
+    if (hold.current) return;
+
+    const press = { step, quantity: value, timer: null, finishing: false };
+    hold.current = press;
+    const repeat = () => {
+      press.quantity = clampQuantity(press.quantity + step);
+      setPreviewQuantity(press.quantity);
+      if (press.quantity === 1 || press.quantity === MAX_PRODUCT_QUANTITY) {
+        clearInterval(press.timer);
+      }
+    };
+    press.timer = setInterval(repeat, repeatDelay);
+    repeat();
+  }
+
+  async function finishHold(step) {
+    const press = hold.current;
+    if (!press || press.step !== step || press.finishing) return;
+
+    clearInterval(press.timer);
+    press.finishing = true;
+    try {
+      if (!disabled && press.quantity !== value) {
+        await onChange(press.quantity);
+      }
+    } finally {
+      if (hold.current === press) {
+        hold.current = null;
+        setPreviewQuantity(null);
+      }
+    }
+  }
+
+  function button(label, title, step, blocked) {
     return (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled: !!blocked }}
         disabled={blocked}
-        onPress={() => onChange(clampQuantity(next))}
+        delayLongPress={holdDelay}
+        onLongPress={() => {
+          if (!blocked) startHold(step);
+        }}
+        onPressOut={() => finishHold(step)}
+        onPress={() => {
+          if (!blocked && !hold.current) onChange(clampQuantity(value + step));
+        }}
         style={({ pressed }) => [
           styles.button,
           compact && styles.compactButton,
@@ -34,18 +99,18 @@ const QuantitySelector = ({ value, onChange, disabled, compact = false }) => {
     <View style={!compact && styles.container}>
       {!compact && <Text style={styles.label}>Quantity</Text>}
       <View style={[styles.controls, compact && styles.compactControls]}>
-        {button("Decrease quantity", "−", value - 1, disabled || value <= 1)}
+        {button("Decrease quantity", "−", -1, disabled || value <= 1)}
         <Text
           accessibilityLiveRegion="polite"
-          accessibilityLabel={`Quantity ${value}`}
+          accessibilityLabel={`Quantity ${displayQuantity}`}
           style={[styles.value, compact && styles.compactValue]}
         >
-          {value}
+          {displayQuantity}
         </Text>
         {button(
           "Increase quantity",
           "+",
-          value + 1,
+          1,
           disabled || value >= MAX_PRODUCT_QUANTITY
         )}
       </View>
@@ -58,7 +123,7 @@ const QuantitySelector = ({ value, onChange, disabled, compact = false }) => {
 
 export default QuantitySelector;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     gap: 10,
     marginVertical: 20,
@@ -75,7 +140,9 @@ const styles = StyleSheet.create({
   },
   compactControls: {
     gap: 0,
-    backgroundColor: colors.pale,
+    backgroundColor: colors.neutralSurface,
+    borderColor: colors.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 10,
   },
   button: {
@@ -84,7 +151,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryFill,
   },
   compactButton: {
     minHeight: 36,
@@ -102,7 +169,7 @@ const styles = StyleSheet.create({
   },
   symbol: {
     fontSize: 24,
-    color: colors.white,
+    color: colors.onPrimary,
     fontWeight: "700",
   },
   compactSymbol: {
@@ -124,4 +191,4 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 13,
   },
-});
+}));

@@ -33,6 +33,10 @@ export function timeInMinutes(value) {
   return hour * 60 + minute;
 }
 
+export function closingTimeInMinutes(value) {
+  return value === "24:00" ? 1440 : timeInMinutes(value);
+}
+
 export function getStoreStatus(store, now = new Date()) {
   const closed = (message) => ({ isOpen: false, label: "Closed", message });
   if (!store?.is_active) return closed("Store unavailable for ordering.");
@@ -41,10 +45,16 @@ export function getStoreStatus(store, now = new Date()) {
   if (!today) return closed("Opening hours unavailable.");
   if (today.is_closed) return closed("Closed today. Browse for later.");
   const opens = timeInMinutes(today.opens_at),
-    closes = timeInMinutes(today.closes_at);
+    closes = closingTimeInMinutes(today.closes_at);
   if (opens === null || closes === null || closes <= opens) {
-    // Overnight/24-hour semantics are not defined by the current academic schedule.
     return closed("Opening hours unavailable.");
+  }
+  if (opens === 0 && closes === 1440) {
+    return {
+      isOpen: true,
+      label: "Open",
+      message: "Open 24 hours · Beirut time",
+    };
   }
   const isOpen = minutes >= opens && minutes < closes;
   return {
@@ -56,26 +66,23 @@ export function getStoreStatus(store, now = new Date()) {
   };
 }
 
-// Informational only: today's next unstarted recurring window. No invented day/cutoff policy.
-export function getNextCandidateSlot(slots, now = new Date()) {
-  const { minutes, date } = getCampusTime(now);
-  const slot = slots
+// Recurring breaks in campus time. Checkout also considers store hours and preparation time.
+export function getCampusBreaks(slots, now = new Date()) {
+  const { minutes } = getCampusTime(now);
+  return slots
     .filter((item) => {
       const start = timeInMinutes(item.start_time),
         end = timeInMinutes(item.end_time);
-      return (
-        item.is_active &&
-        start !== null &&
-        end !== null &&
-        start > minutes &&
-        end > start
-      );
+      return item.is_active && start !== null && end !== null && end > start;
     })
     .sort(
       (a, b) =>
         a.start_time.localeCompare(b.start_time) ||
         a.sort_order - b.sort_order ||
         a.id.localeCompare(b.id)
-    )[0];
-  return slot ? { ...slot, date } : null;
+    )
+    .map((slot) => ({
+      slot,
+      hasStarted: timeInMinutes(slot.start_time) <= minutes,
+    }));
 }

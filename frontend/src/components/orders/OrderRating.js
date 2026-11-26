@@ -1,14 +1,15 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 
 import DropdownSelect from "../common/DropdownSelect";
 import { Action } from "../common/FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { rateOrder } from "../../services/orderService";
 
 const choices = ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"];
 
 const OrderRating = ({ orderId, rating, onSaved }) => {
+  const { styles } = useStyles();
   const [choice, setChoice] = useState("");
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
@@ -84,7 +85,7 @@ const OrderRating = ({ orderId, rating, onSaved }) => {
 
 export default OrderRating;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     padding: 14,
     borderWidth: 1,
@@ -116,4 +117,4 @@ const styles = StyleSheet.create({
   error: {
     color: colors.error,
   },
-});
+}));

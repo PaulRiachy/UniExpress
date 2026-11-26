@@ -1,9 +1,10 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 
 const ModalAction = ({ title, onPress, primary = false }) => {
+  const { styles } = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -22,6 +23,7 @@ const ModalAction = ({ title, onPress, primary = false }) => {
 };
 
 const AddedToCartModal = ({ item, continueTitle, onContinue, onGoToCart }) => {
+  const { styles } = useStyles();
   return (
     <Modal
       visible={Boolean(item)}
@@ -55,20 +57,20 @@ const AddedToCartModal = ({ item, continueTitle, onContinue, onGoToCart }) => {
 
 export default AddedToCartModal;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   overlay: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
-    backgroundColor: "rgba(15, 23, 42, 0.35)",
+    backgroundColor: colors.scrim,
   },
   dialog: {
     width: "100%",
     maxWidth: 400,
     padding: 20,
     borderRadius: 16,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     gap: 12,
   },
   title: {
@@ -97,10 +99,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.primary,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   primaryButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryFill,
+    borderColor: colors.primaryFill,
   },
   primaryPressed: {
     opacity: 0.9,
@@ -115,6 +118,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   primaryText: {
-    color: colors.white,
+    color: colors.onPrimary,
   },
-});
+}));

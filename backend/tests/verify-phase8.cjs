@@ -29,7 +29,7 @@ async function api(collection, method, suffix, body, token = '', status = 200) {
 }
 
 async function main() {
-  const { getCampusTime, getStoreStatus, getNextCandidateSlot } = await import('../../frontend/src/utils/campusTime.js');
+  const { getCampusTime, getStoreStatus, getCampusBreaks } = await import('../../frontend/src/utils/campusTime.js');
   const { filterStores, groupProducts, clampQuantity, hasUnconfiguredOptions } = await import('../../frontend/src/utils/catalog.js');
   const { formatCurrency } = await import('../../frontend/src/utils/formatters.js');
   const seed = JSON.parse(fs.readFileSync(path.join(backend, 'seed/catalog.json'), 'utf8'));
@@ -48,12 +48,24 @@ async function main() {
   assert.equal(getStoreStatus({ ...store, hours: [{weekday: 1, opens_at: 'bad', closes_at: '17:00'}] }, new Date('2026-11-16T10:00:00Z')).isOpen, false);
   assert.equal(getCampusTime(new Date('2026-11-15T22:30:00Z')).weekday, 1);
   assert.equal(getCampusTime(new Date('2026-11-15T22:30:00Z')).date, '2026-11-16');
-  const next = instant => getNextCandidateSlot(campus.delivery_slots, new Date(instant));
-  assert.equal(next('2026-11-16T07:44:59Z').start_time, '09:45');
-  assert.equal(next('2026-11-16T07:45:00Z').start_time, '11:15');
-  assert.equal(next('2026-11-16T14:15:00Z'), null);
-  assert.equal(getNextCandidateSlot([]), null);
-  assert.equal(getNextCandidateSlot(campus.delivery_slots.map(row => ({ ...row, is_active: false }))), null);
+  const schedule = instant => getCampusBreaks(campus.delivery_slots, new Date(instant));
+  assert.equal(schedule('2026-11-16T07:44:59Z').filter(item => !item.hasStarted).length, 5);
+  const firstStarted = schedule('2026-11-16T07:45:00Z');
+  assert.equal(firstStarted.length, 5);
+  assert.equal(firstStarted[0].slot.start_time, '09:45');
+  assert.equal(firstStarted[0].hasStarted, true);
+  assert.equal(firstStarted[1].hasStarted, false);
+  assert.ok(schedule('2026-11-16T14:15:00Z').every(item => item.hasStarted));
+  assert.ok(schedule('2026-11-16T22:00:00Z').every(item => !item.hasStarted));
+  const firstBreak = campus.delivery_slots[0];
+  assert.deepEqual(getCampusBreaks([]), []);
+  assert.deepEqual(getCampusBreaks([
+    { ...firstBreak, is_active: false },
+    { ...firstBreak, start_time: 'bad' },
+    { ...firstBreak, end_time: firstBreak.start_time },
+  ]), []);
+  const reversed = [...campus.delivery_slots].reverse();
+  assert.deepEqual(getCampusBreaks(reversed).map(({ slot }) => slot.id), campus.delivery_slots.map(slot => slot.id));
   for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
     const result = spawnSync(process.execPath, ['--input-type=module', '-e',
       "import {getCampusTime} from './frontend/src/utils/campusTime.js'; const t=getCampusTime(new Date('2026-11-15T22:30:00Z')); if(t.date!=='2026-11-16'||t.weekday!==1||t.minutes!==30)process.exit(1);"],
@@ -106,9 +118,29 @@ async function main() {
   const stores = await catalog.getStores();
   assert.equal(stores.length, 4);
   assert.ok(stores.every(item => item.hours.length === 7));
+  const descriptions = {
+    'Cafeteria': /Sandwiches, wraps/,
+    'Coffee Corner': /Espresso, coffee, tea/,
+    'Bookstore & Stationery': /Notebooks, pens/,
+    'Printing Office': /double-sided pages and binding/,
+  };
   const products = [];
   for (const item of stores) {
-    assert.equal((await catalog.getStoreById(item.id)).name, item.name);
+    if (item.name === 'Cafeteria') {
+      assert.ok(item.hours.every(row => !row.is_closed && row.opens_at === '00:00' && row.closes_at === '24:00'));
+      for (const instant of ['2026-11-20T21:59:59.999Z', '2026-11-20T22:00:00Z']) {
+        assert.equal(getStoreStatus(item, new Date(instant)).message, 'Open 24 hours · Beirut time');
+      }
+    } else {
+      const originalHours = seed.store_hours.filter(row => row.store === item.id);
+      assert.ok(item.hours.every(row => originalHours.some(original =>
+        original.weekday === row.weekday && original.opens_at === row.opens_at &&
+        original.closes_at === row.closes_at && original.is_closed === row.is_closed)));
+    }
+    const detail = await catalog.getStoreById(item.id);
+    assert.equal(detail.name, item.name);
+    assert.match(item.description, descriptions[item.name]);
+    assert.equal(detail.description, item.description);
     assert.equal((await catalog.getStoreHours(item.id)).length, 7);
     const groups = await catalog.getProductCategories(item.id);
     assert.equal(groups.length, 1);
@@ -118,13 +150,19 @@ async function main() {
   }
   assert.equal(products.length, 25);
   assert.ok(products.some(product => !product.in_stock));
+  assert.equal(new Set(products.map(product => product.description)).size, 25);
+  assert.ok(products.every(product => product.description.trim() && product.description !== 'Synthetic demo product.'));
+  assert.equal(products.find(product => product.id === 'p00000000000017').name, 'Classic Notebook');
+  assert.equal(products.find(product => product.id === 'p00000000000018').name, 'Spiral Notebook');
+  const photos = new Map(require('../seed/product-photos.json').map(row => [row.productId, row.image]));
   for (const product of products) {
     const detail = await catalog.getProductById(product.id);
     assert.equal(detail.name, product.name);
+    assert.equal(detail.description, product.description);
     assert.equal(detail.expand.store.id, product.store);
     assert.equal(detail.expand.store.hours.length, 7);
     assert.deepEqual(detail.options_json, []);
-    assert.equal(detail.image, '');
+    assert.equal(detail.image, photos.get(product.id));
   }
   const sample = products[0];
   await api('products', 'PATCH', 'records/' + sample.id, { is_active: false }, admin);

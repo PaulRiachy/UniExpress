@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
-import { useHeaderHeight } from "@react-navigation/elements";
 import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -14,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Action } from "../../components/common/FormScreen";
 import OrderRating from "../../components/orders/OrderRating";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import {
   cancelOrder,
   getOrder,
@@ -26,10 +24,10 @@ import { formatCampusDateTime, formatCurrency } from "../../utils/formatters";
 import { deliverySteps, orderStatuses } from "../../utils/orders";
 
 const OrderTrackingScreen = ({ route }) => {
+  const { styles } = useStyles();
   const { orderId, justPlaced } = route.params || {};
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
   const [order, setOrder] = useState(null);
   const [items, setItems] = useState([]);
   const [rating, setRating] = useState(null);
@@ -219,7 +217,7 @@ const OrderTrackingScreen = ({ route }) => {
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={headerHeight}
+      keyboardVerticalOffset={insets.top}
     >
       <FlatList
         data={rows}
@@ -340,8 +338,8 @@ const OrderTrackingScreen = ({ route }) => {
 
 export default OrderTrackingScreen;
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+const useStyles = createThemedStyles((colors) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
   content: {
     width: "100%",
     maxWidth: 640,
@@ -388,4 +386,4 @@ const styles = StyleSheet.create({
   itemName: { color: colors.text, fontWeight: "600" },
   error: { color: colors.error, lineHeight: 20 },
   footer: { gap: 12, marginTop: 16 },
-});
+}));

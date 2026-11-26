@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { Pressable, Text, View } from "react-native";
 
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { getLineTotal } from "../../utils/cart.js";
 import { formatCurrency } from "../../utils/formatters.js";
 import CatalogImage from "../common/CatalogImage";
@@ -15,16 +16,41 @@ const CartItem = ({
   updating,
   error,
 }) => {
+  const { colors, styles } = useStyles();
   const isPrintJob = item.type === "printing";
 
   return (
     <View style={styles.item}>
       <View style={styles.summary}>
-        <CatalogImage name={item.name} placeholderIcon />
+        <CatalogImage
+          uri={item.image}
+          name={item.name}
+          style={styles.thumbnail}
+          placeholderIcon
+        />
         <View style={styles.info}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {item.name}
-          </Text>
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {item.name}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${item.name}`}
+              hitSlop={6}
+              onPress={() => onRemove(item.id)}
+              style={({ pressed }) => [
+                styles.remove,
+                pressed && styles.removePressed,
+              ]}
+            >
+              <Ionicons
+                name="trash-outline"
+                size={17}
+                color={colors.error}
+                accessible={false}
+              />
+            </Pressable>
+          </View>
           {isPrintJob ? (
             <>
               <Text style={styles.detail}>
@@ -41,35 +67,30 @@ const CartItem = ({
               {formatCurrency(item.unitPriceCents)} each
             </Text>
           )}
+          <View style={styles.controls}>
+            <View style={styles.price}>
+              <Text style={styles.totalLabel}>Est. total</Text>
+              <Text style={styles.total}>
+                {formatCurrency(getLineTotal(item))}
+              </Text>
+            </View>
+            {isPrintJob ? (
+              <Action
+                title="Edit print job"
+                variant="secondary"
+                compact
+                onPress={() => onEditPrint(item)}
+              />
+            ) : (
+              <QuantitySelector
+                compact
+                value={item.quantity}
+                onChange={(quantity) => onChangeQuantity(item.id, quantity)}
+                disabled={updating}
+              />
+            )}
+          </View>
         </View>
-        <View style={styles.price}>
-          <Text style={styles.total}>{formatCurrency(getLineTotal(item))}</Text>
-          <Text style={styles.totalLabel}>Est. total</Text>
-        </View>
-      </View>
-      <View style={styles.controls}>
-        {isPrintJob ? (
-          <Action
-            title="Edit print job"
-            variant="secondary"
-            compact
-            onPress={() => onEditPrint(item)}
-          />
-        ) : (
-          <QuantitySelector
-            compact
-            value={item.quantity}
-            onChange={(quantity) => onChangeQuantity(item.id, quantity)}
-            disabled={updating}
-          />
-        )}
-        <Action
-          title="Remove"
-          accessibilityLabel={`Remove ${item.name}`}
-          variant="destructive"
-          compact
-          onPress={() => onRemove(item.id)}
-        />
       </View>
       {updating && (
         <Text accessibilityLiveRegion="polite" style={styles.detail}>
@@ -87,27 +108,51 @@ const CartItem = ({
 
 export default CartItem;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   item: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
     gap: 8,
   },
   summary: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
+    gap: 12,
+  },
+  thumbnail: {
+    width: 84,
+    height: 84,
   },
   info: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
+    gap: 6,
+  },
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   title: {
+    flex: 1,
     color: colors.text,
     fontSize: 16,
     fontWeight: "700",
+  },
+  remove: {
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderColor: colors.error,
+    borderWidth: 1,
+    borderRadius: 10,
+  },
+  removePressed: {
+    opacity: 0.65,
   },
   detail: {
     color: colors.muted,
@@ -115,30 +160,26 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   price: {
-    maxWidth: "40%",
-    alignItems: "flex-end",
     gap: 2,
   },
   total: {
     color: colors.primary,
     fontSize: 16,
     fontWeight: "700",
-    textAlign: "right",
   },
   totalLabel: {
     color: colors.muted,
     fontSize: 12,
-    textAlign: "right",
   },
   controls: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
   },
   error: {
     color: colors.error,
     lineHeight: 20,
   },
-});
+}));

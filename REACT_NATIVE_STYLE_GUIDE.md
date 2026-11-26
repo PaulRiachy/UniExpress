@@ -24,7 +24,7 @@ The goal is code you can read from top to bottom and explain during the coursewo
 
 ## Navigation and data
 
-- Follow the doctor’s JSX navigation style inside the existing auth stack, main stack, and bottom tabs. Keep one `NavigationContainer` and let `RootNavigator` switch between the signed-out and signed-in flows. Use existing route names and let the appropriate navigator own the header.
+- Follow the doctor’s JSX navigation style inside the existing auth stack, main stack, and bottom tabs. Keep one `NavigationContainer` and let `RootNavigator` switch between the signed-out and signed-in flows. Use existing route names and the shared back control for nested screens. Page headings belong in screen content.
 - Pass record IDs such as `storeId` and `productId` through route params, then fetch details through a service. Keep passwords, authentication tokens, and wallet data out of navigation state. Authentication belongs in `AuthContext`.
 - Only `frontend/src/services/` uses the official PocketBase SDK. Screens call services through plain functions, hooks, or context. Reuse the shared client and the existing data and error handling instead of adding a second data layer.
 - Use live PocketBase data for the campus catalog and user records. Lecture arrays are useful for studying list markup. UniExpress demo records belong in the backend seed data and are read through the existing services.

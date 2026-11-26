@@ -1,9 +1,11 @@
-import { Pressable, Text, View, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { Pressable, Text, View } from "react-native";
+import { storeImages } from "../../constants/storeImages";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import CatalogImage from "../common/CatalogImage";
 import OpenClosedBadge from "./OpenClosedBadge";
 
 const StoreCard = ({ store, status, onPress }) => {
+  const { colors, styles } = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -16,7 +18,11 @@ const StoreCard = ({ store, status, onPress }) => {
       ]}
     >
       <View style={styles.row}>
-        <CatalogImage uri={store.logo} name={store.name} />
+        <CatalogImage
+          uri={store.logo}
+          name={store.name}
+          fallbackSource={storeImages.get(store.category)}
+        />
         <View style={styles.info}>
           <Text style={styles.category}>{store.category}</Text>
           <Text style={styles.title}>{store.name}</Text>
@@ -38,14 +44,14 @@ const StoreCard = ({ store, status, onPress }) => {
 
 export default StoreCard;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   closed: {
     borderColor: colors.muted,
@@ -89,4 +95,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 6,
   },
-});
+}));

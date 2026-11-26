@@ -1,18 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import {
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, FlatList, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import DropdownSelect from "../../components/common/DropdownSelect";
 import { Action } from "../../components/common/FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 import { getMyOrders } from "../../services/orderService";
 import { formatCampusDateTime, formatCurrency } from "../../utils/formatters";
@@ -21,6 +14,7 @@ import { filterOrders, orderStatuses } from "../../utils/orders";
 const statuses = ["All statuses", ...Object.values(orderStatuses)];
 
 const OrderHistoryScreen = ({ navigation }) => {
+  const { styles } = useStyles();
   const insets = useSafeAreaInsets();
   const { reorder } = useCart();
   const [orders, setOrders] = useState([]);
@@ -189,10 +183,10 @@ const OrderHistoryScreen = ({ navigation }) => {
 
 export default OrderHistoryScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
     width: "100%",
@@ -214,6 +208,7 @@ const styles = StyleSheet.create({
   order: {
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.surface,
     borderRadius: 12,
     overflow: "hidden",
   },
@@ -267,4 +262,4 @@ const styles = StyleSheet.create({
   error: {
     color: colors.error,
   },
-});
+}));

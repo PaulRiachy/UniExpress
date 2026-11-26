@@ -23,6 +23,7 @@ export function makeProductItem(product, quantity, now) {
     storeName: store.name,
     productId: product.id,
     name: product.name,
+    image: product.image,
     quantity,
     unitPriceCents: product.price_cents,
   };

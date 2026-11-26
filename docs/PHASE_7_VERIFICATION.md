@@ -8,10 +8,10 @@ Updated 2026-11-14. This file consolidates the initial Phase 7 report and both U
 
 - The existing PocketBase 0.41.1 singleton is used only through `frontend/src/services/`. `authService.js` provides register/login/logout/current-user/profile operations; `deliveryService.js` provides building reads and saved-location CRUD. Requests have ten-second timeouts, sanitized development diagnostics and separate network, backend field-validation and unexpected-error messages.
 - AuthContext/useAuth expose readiness, user, loading, errors and auth/profile actions. Authentication stays in memory; registration returns to Login, successful login opens the existing main navigator, and logout clears auth and unmounts the signed-in tree. The development bypass is removed. No SecureStore, AsyncStorage or additional client instance was added.
+- The app opens on Login when signed out. The title, fields and sign-in actions are centered vertically above the PocketBase status at the bottom. Small links under the submit buttons connect Login and Sign Up. The status checks PocketBase when the screen opens and can be tapped to retry.
 - Sign Up includes name, university email/ID, student/staff type, primary faculty, phone, password and confirmation. All fields validate together. Field-keyed errors appear below the affected controls and revalidate after editing; changing Password rechecks confirmation. Unrelated authoritative errors remain visible. Genuine network/server failures appear near the submit action.
-- Profile displays the documented identity fields and permits changes only to name/faculty/phone. Saved locations support owner-only list/add/edit/delete with existing building relations, required label/room, confirmation before deletion, loading/error/empty/retry states and FlatList data displays.
-- Shared forms retain safe areas, keyboard-aware ScrollView layouts, header offsets, Android resize configuration, focus scrolling, Next/Done and drag/outside dismissal. No visible keyboard-dismiss action remains. The correct university name is one literal UTF-8 string shared by forms/placeholders. Centered headings and balanced fluid containers coexist with left-aligned inputs/errors.
-- Home retains its existing service-level PocketBase health indicator and retry action. Authentication, validation, navigation, keyboard handling, services and Home connectivity were not changed by the latest targeted theme/dropdown task.
+- Profile opens with a circular default avatar, the account name and ID. The remaining fields below it permit changes to name, faculty and phone. Its **Dark mode** switch saves a separate display preference on the account. Saved locations support owner-only list/add/edit/delete with existing building relations, required label/room, confirmation before deletion, loading/error/empty/retry states and FlatList data displays.
+- Shared forms retain safe areas, keyboard-aware ScrollView layouts, header offsets, Android resize configuration, focus scrolling, Next/Done and drag/outside dismissal. UniExpress is the sole app brand shown on forms and Home. Headings are centered, and inputs and errors are left aligned.
 
 ## Backend validation and security
 
@@ -37,7 +37,7 @@ See [migration and setup procedure](pocketbase-setup.md). An Expo tunnel does no
 
 ## Current UI palette and dropdown
 
-The app uses the following interface colors.
+The app uses the following light-mode colors.
 
 | Role | Value |
 |---|---|
@@ -51,6 +51,8 @@ The app uses the following interface colors.
 | Error | `#B42318` |
 
 The shared theme uses the Home filter chip blue for primary buttons, links, active navigation, selected controls and focused borders. Filled primary buttons use the darker shade while pressed. Selected and informational surfaces use pale blue.
+
+Dark mode uses the same filled blue actions on a dark navy background. Light blue links, light text and lighter error text provide contrast on dark surfaces. The selection changes the app theme after saving and is restored when the user signs in again.
 
 The shared Department dropdown uses built-in Modal/Pressable/FlatList components with the same three faculty values. A border-drawn chevron sits in a fixed 20dp flex slot on the right, independent of font rendering and long text. It is neutral when idle, blue/rotated when expanded. No Unicode arrow, emoji or icon package is used.
 
@@ -73,7 +75,9 @@ It removed the consolidated `docs/PHASE_7_CORRECTIONS.md` and `docs/PHASE_7_UI_R
 
 ## Verification evidence
 
-Latest checks executed:
+The 2026-11-26 login and profile update passed Android and iOS Expo exports, the app branding search, and `git diff --check`. `node backend/tests/verify-phase6.cjs` passed 235 API assertions and the frontend auth and profile service checks. Confirm the layout and keyboard behavior in Expo Go on a physical phone.
+
+Earlier checks:
 
 - `node backend/tests/verify-service-errors.cjs`: passed error classification, duplicate-field mapping, eight simultaneous empty-field errors, edited/dependent-field revalidation, unrelated server-error retention and multiple backend field errors.
 - `node backend/tests/verify-phase6.cjs`: **234 API assertions passed**, plus actual frontend service registration/login/profile/location CRUD/logout, duplicate errors, faculty submission, network failure/recovery, fresh-process signed-out state, schema/relation/seed checks, two-account ownership and migration-conflict preservation. These exercise the services and real disposable PocketBase HTTP APIs, not native modal taps.
@@ -88,6 +92,6 @@ No physical phone was controlled during these tasks. Backend/service checks and 
 
 In Expo Go, verify long department labels do not overlap the chevron; modal rows/dividers/radio state are clear; each full row selects exactly one value; outside tap/Cancel/Back dismiss; selected faculty persists through registration/profile updates. Check small-screen and large-text layouts, text encoding, primary button contrast and active tabs.
 
-Also check password/confirmation/button reachability with the keyboard open on Android/iOS, simultaneous field errors and correction behavior, successful registration/login/logout, profile and saved-location operations with two accounts, full app restart signed out, and Home connectivity retry/offline recovery.
+Also check the centered Login layout and status at the bottom, password/confirmation/button reachability with the keyboard open on Android/iOS, simultaneous field errors and correction behavior, successful registration/login/logout, the profile avatar and saved name/ID, profile and saved-location operations with two accounts, full app restart signed out, and Login connectivity retry/offline recovery.
 
 The user confirmed Phase 6 completion and working phone-to-backend connectivity before Phase 7. Full Phase 7 acceptance remains pending native-phone checks and the unresolved institutional identity/email-verification decisions. Phase 8 is not authorized by this task.

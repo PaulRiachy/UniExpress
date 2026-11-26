@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
-import { Keyboard, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Text, View } from "react-native";
 
 import FormScreen, { Action } from "../../components/common/FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 import { getStoreById } from "../../services/catalogService";
-import { getBuildings, getDeliverySlots } from "../../services/deliveryService";
+import {
+  getBuildings,
+  getDeliverySlots,
+  getSavedLocations,
+} from "../../services/deliveryService";
 import { checkout } from "../../services/orderService";
 import { getPricingPolicy } from "../../services/pricingService";
 import { getBalance } from "../../services/walletService";
@@ -15,6 +19,7 @@ import { checkoutItems, getDeliveryDates } from "../../utils/checkout";
 import { formatCurrency } from "../../utils/formatters";
 
 const payments = { Wallet: "wallet", "Simulated cash": "cash" };
+const emptySavedLocations = { records: [], error: "" };
 const fields = [
   { key: "building", label: "Building", dropdown: true },
   { key: "room", label: "Room number", maxLength: 32 },
@@ -36,9 +41,11 @@ const slotLabel = (slot) => {
 };
 
 const CheckoutScreen = ({ navigation }) => {
+  const { styles } = useStyles();
   const { items, subtotalCents, clearCart, checkoutRequestId } = useCart();
   const storeId = items[0]?.storeId;
   const [data, setData] = useState(null);
+  const [savedLocations, setSavedLocations] = useState(emptySavedLocations);
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
   const [now, setNow] = useState(() => new Date());
@@ -56,6 +63,7 @@ const CheckoutScreen = ({ navigation }) => {
       if (!storeId) return;
       let active = true;
       setData(null);
+      setSavedLocations(emptySavedLocations);
       setLoadError("");
       setNow(new Date());
       const timer = setInterval(() => setNow(new Date()), 10000);
@@ -73,6 +81,20 @@ const CheckoutScreen = ({ navigation }) => {
         })
         .catch((cause) => {
           if (active) setLoadError(cause.message);
+        });
+      Promise.resolve()
+        .then(getSavedLocations)
+        .then((records) => {
+          if (active) setSavedLocations({ records, error: "" });
+        })
+        .catch(() => {
+          if (active) {
+            setSavedLocations({
+              records: [],
+              error:
+                "Could not load saved locations. Choose a building and enter a room below.",
+            });
+          }
         });
       return () => {
         active = false;
@@ -96,6 +118,34 @@ const CheckoutScreen = ({ navigation }) => {
   const building = data?.buildings.find(
     (entry) => buildingLabel(entry) === values.building
   );
+  const locationOptions = savedLocations.records.flatMap((location) => {
+    const savedBuilding = data?.buildings.find(
+      (entry) => entry.id === location.building
+    );
+    const room = location.room?.trim();
+    if (
+      !savedBuilding ||
+      !room ||
+      Array.from(room).length > 32 ||
+      /[\x00-\x1f\x7f]/.test(room)
+    ) {
+      return [];
+    }
+    return [
+      {
+        value: location.id,
+        label: `${location.label} · ${savedBuilding.code} · Room ${room}`,
+        building: buildingLabel(savedBuilding),
+        room,
+      },
+    ];
+  });
+  const selectedLocation = locationOptions.find(
+    (location) =>
+      location.value === values.savedLocation &&
+      location.building === values.building &&
+      location.room === values.room
+  );
   const fee =
     data && subtotalCents < data.policy.free_delivery_threshold_cents
       ? data.policy.delivery_fee_cents
@@ -116,18 +166,40 @@ const CheckoutScreen = ({ navigation }) => {
     options: choices[field.key] || field.options,
     disabledOptions: field.key === "slot" ? unavailableSlots : undefined,
   }));
+  if (locationOptions.length || savedLocations.error) {
+    form.unshift({
+      key: "savedLocation",
+      label: "Saved location (optional)",
+      dropdown: true,
+      options: locationOptions,
+    });
+  }
   const selection = {
     ...values,
+    savedLocation: selectedLocation?.value,
     date: date?.label,
     slot: slot && slotLabel(slot),
   };
 
   const changeField = (key, value) => {
     setError("");
+    if (key === "savedLocation") {
+      const location = locationOptions.find((entry) => entry.value === value);
+      if (location) {
+        setValues((old) => ({
+          ...old,
+          savedLocation: location.value,
+          building: location.building,
+          room: location.room,
+        }));
+      }
+      return;
+    }
     setValues((old) => ({
       ...old,
       [key]: value,
       ...(key === "date" ? { slot: "" } : {}),
+      ...(key === "building" || key === "room" ? { savedLocation: "" } : {}),
     }));
   };
 
@@ -199,6 +271,7 @@ const CheckoutScreen = ({ navigation }) => {
       fields={form}
       values={selection}
       onChange={changeField}
+      fieldErrors={{ savedLocation: savedLocations.error }}
       error={error}
       busy={submitting || Boolean(retryInput)}
     >
@@ -272,7 +345,7 @@ const CheckoutScreen = ({ navigation }) => {
 
 export default CheckoutScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   summary: {
     backgroundColor: colors.pale,
     borderRadius: 12,
@@ -283,4 +356,4 @@ const styles = StyleSheet.create({
   detail: { color: colors.muted, lineHeight: 20 },
   total: { color: colors.primary, fontSize: 20, fontWeight: "700" },
   error: { color: colors.error, lineHeight: 20 },
-});
+}));

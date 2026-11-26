@@ -48,6 +48,7 @@ export function AuthProvider({ children }) {
         login: (...args) => run(() => auth.login(...args)),
         register: (values) => run(() => auth.register(values)),
         updateProfile: (values) => run(() => auth.updateProfile(values)),
+        updateDarkMode: (enabled) => run(() => auth.updateDarkMode(enabled)),
         logout: () => {
           auth.logout();
           setError("");

@@ -1,9 +1,10 @@
-import { Pressable, Text, View, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { Pressable, Text, View } from "react-native";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { formatCurrency } from "../../utils/formatters.js";
 import CatalogImage from "../common/CatalogImage";
 
 const ProductCard = ({ product, onPress }) => {
+  const { colors, styles } = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -14,7 +15,7 @@ const ProductCard = ({ product, onPress }) => {
         pressed && { backgroundColor: colors.pale },
       ]}
     >
-      <CatalogImage uri={product.image} name={product.name} />
+      <CatalogImage uri={product.image} name={product.name} placeholderIcon />
       <View style={styles.info}>
         <Text style={styles.name}>{product.name}</Text>
         {!!product.description && (
@@ -35,7 +36,7 @@ const ProductCard = ({ product, onPress }) => {
 
 export default ProductCard;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     flexDirection: "row",
     gap: 14,
@@ -44,6 +45,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   info: {
     flex: 1,
@@ -70,4 +72,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
-});
+}));

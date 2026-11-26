@@ -70,9 +70,24 @@ export function logout() {
   pocketbase?.cancelAllRequests();
   pocketbase?.authStore.clear();
 }
-export async function updateProfile(values) {
+function requireUser() {
   const user = getCurrentUser();
   if (!user) throw new Error("Please sign in again.");
+  return user;
+}
+
+async function saveAccount(user, data) {
+  const pb = client();
+  const record = await serviceRequest((options) =>
+    pb.collection("users").update(user.id, data, options)
+  );
+  if (getCurrentUser()?.id === user.id)
+    pb.authStore.save(pb.authStore.token, record);
+  return record;
+}
+
+export async function updateProfile(values) {
+  const user = requireUser();
   const data = Object.fromEntries(
     ["name", "faculty", "phone"].map((key) => [key, values[key]?.trim() || ""])
   );
@@ -83,16 +98,17 @@ export async function updateProfile(values) {
   }
   if (Object.values(data).some((value) => !value))
     throw new Error("Name, faculty and phone are required.");
-  const record = await serviceRequest((options) =>
-    client().collection("users").update(user.id, data, options)
-  );
-  if (getCurrentUser()?.id === user.id)
-    pocketbase.authStore.save(pocketbase.authStore.token, record);
-  return record;
+  return saveAccount(user, data);
 }
+
+export async function updateDarkMode(enabled) {
+  const user = requireUser();
+  if (typeof enabled !== "boolean") throw new Error("Choose a display mode.");
+  return saveAccount(user, { dark_mode: enabled });
+}
+
 export async function fetchProfile() {
-  const user = getCurrentUser();
-  if (!user) throw new Error("Please sign in again.");
+  const user = requireUser();
   return serviceRequest((options) =>
     client().collection("users").getOne(user.id, options)
   );

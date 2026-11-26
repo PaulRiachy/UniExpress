@@ -1,4 +1,9 @@
-import { getCampusTime, getStoreStatus, timeInMinutes } from "./campusTime.js";
+import {
+  closingTimeInMinutes,
+  getCampusTime,
+  getStoreStatus,
+  timeInMinutes,
+} from "./campusTime.js";
 
 const day = 86400000;
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -17,7 +22,7 @@ export function getDeliveryDates(store, slots, now = new Date()) {
     const date = new Date(today + index * day);
     const hours = store.hours.find((row) => row.weekday === date.getUTCDay());
     const opens = timeInMinutes(hours?.opens_at);
-    const closes = timeInMinutes(hours?.closes_at);
+    const closes = closingTimeInMinutes(hours?.closes_at);
     const available =
       !hours || hours.is_closed || opens === null || closes === null
         ? []

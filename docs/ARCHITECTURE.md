@@ -182,9 +182,19 @@ uniexpress/
 
 Use **React Navigation** for the auth stack and the authenticated app. The Home tab owns a native stack with `CampusHome`, `Store`, and `ProductDetails`, so the four tabs stay visible while browsing. Switching tabs preserves Home's stack. Tapping Home while it is already selected returns to `CampusHome`. Printing, checkout, tracking, wallet, and saved locations open on the main stack above the tabs. The printing route is also used to edit print jobs from Cart.
 
+The signed-out stack starts at Login. Small links connect Login and Sign Up. The login footer shows PocketBase reachability and supports retry. Home refreshes catalog, wallet and slot data as part of browsing.
+
+The app hides navigator title bars and applies the top safe-area inset once at the root. Nested screens use a shared back control in their stack layout. Screens use content headings for information such as product names, form titles and order status.
+
+The Profile **Dark mode** switch saves the account's `dark_mode` field through the existing auth service. The app loads that value when the user signs in and supplies the matching palette through the React Navigation theme. Shared light and dark styles cover screens, tabs, inputs, dialogs and status-bar appearance. Signed-out screens and accounts with the default preference use light mode.
+
+React Native's Appearance API applies the same selection to supported native controls. [React Native Appearance](https://reactnative.dev/docs/appearance#setcolorscheme)
+
+The app hides navigator title bars and applies the top safe-area inset once at the root. Nested screens use a shared back control in their stack layout. Screens use content headings for information such as product names, form titles and order status.
+
 | Original brief feature | Screen(s) | Core behavior |
 |---|---|---|
-| 1. Welcome / Login | `WelcomeScreen`, `LoginScreen`, `SignUpScreen` | `@ua.edu.lb` email validation, name, student/staff ID, faculty, phone, password; real PocketBase auth, server-side validation. |
+| 1. Login / Sign Up | `LoginScreen`, `SignUpScreen` | University email sign-in, registration, server-side validation and a compact connection status on Login. |
 | 2. Home – Campus Stores | `HomeScreen` | Four campus services, open/closed from hours, search/category filter, prep time, next valid slot, wallet balance. |
 | 3. Store Menu & Product Details | `StoreScreen`, `ProductDetailsScreen` | Product categories and options, images, stock restrictions, quantities, cart badge, one-store cart constraint. |
 | 4. Printing Service | `PrintingScreen` | **Simulated document name** (no upload), pages/copies, B&W/color, sides, binding, preview price; max 200 pages per job/order per validated policy. |
@@ -200,9 +210,9 @@ Use PocketBase's standard `id`, `created`, and `updated` fields where applicable
 
 | Collection | Type | Important application fields | Relationships / notes |
 |---|---|---|---|
-| `users` | **Auth** | `email` (university domain), `name`, `university_id` (unique), `account_type` (student/staff), `faculty`, `phone`, `verified` | PocketBase handles password hashes and auth. Do not expose identity fields beyond owner. Registration validation must be enforced server-side; email verification policy pending. |
+| `users` | **Auth** | `email` (university domain), `name`, `university_id` (unique), `account_type` (student/staff), `faculty`, `phone`, `verified`, `dark_mode` | PocketBase handles password hashes and auth. The owner can save the optional display preference. Registration validation is server-enforced. |
 | `stores` | Base | `name`, `category`, `description`, `logo`, `preparation_minutes`, `is_active` | Seed four named services: Cafeteria, Coffee Corner, Bookstore & Stationery, Printing Office. |
-| `store_hours` | Base | `store`, `weekday`, `opens_at`, `closes_at`, `is_closed` | Many-to-one → `stores`. Supports daily display; exception/holiday schedules can be added only if required. |
+| `store_hours` | Base | `store`, `weekday`, `opens_at`, `closes_at`, `is_closed` | Many-to-one → `stores`. Closing time accepts `24:00` for end of day. The demo Cafeteria uses `00:00–24:00` every day for testing. |
 | `product_categories` | Base | `store`, `name`, `sort_order` | Many-to-one → `stores`. |
 | `products` | Base | `store`, `category`, `name`, `description`, `image`, `price_cents`, `in_stock`, `is_active`, `options_json` | Many-to-one → `stores` and `product_categories`; `options_json` for small fixed size/extra choices with server-validated prices. Seed at least 25. |
 | `buildings` | Base | `code` (unique), `name`, `is_active` | Seed at least six. |
@@ -301,7 +311,7 @@ Checkout offers campus today and the following six calendar dates with eligible 
 ### Add product / printing job / checkout
 
 1. Store/printing screen validates input and calls `CartContext.addItem()`. If a new item belongs to a different store, request confirmation to **clear the previous cart before adding**.
-2. Checkout loads the active store, buildings, slots, price policy and wallet balance. It shows the estimated subtotal, delivery fee and total. The user chooses a building, room, eligible class break and payment method.
+2. Checkout loads the active store, buildings, slots, price policy and wallet balance. It reads the current user's saved locations independently through `deliveryService`. Choosing an eligible saved location fills the editable building and room fields. The user chooses an eligible class break and payment method and sees the estimated subtotal, delivery fee and total.
 3. `orderService.checkout()` sends the selected details and cart specifications through the centralized SDK. The in-memory cart reuses the request ID for the same payload and keeps the cart until PocketBase confirms acceptance.
 4. Server revalidates the request, calculates authoritative cents and writes order/items and (if needed) wallet entries transactionally; returns a confirmed order ID and final total.
 5. On success clear Cart Context, navigate to `OrderTrackingScreen`, and refresh order/wallet services. On failure retain cart, display the server's error and allow retry.

@@ -8,6 +8,7 @@ const {
   products,
   store_hours: hours,
 } = require("../seed/catalog.json");
+const [photo] = require("../seed/product-photos.json");
 
 async function main() {
   const { estimatePrintJob } =
@@ -32,7 +33,7 @@ async function main() {
       store: withHours(stores.find((store) => store.id === product.store)),
     },
   });
-  const cafeteria = expandStore(products[0]);
+  const cafeteria = expandStore({ ...products[0], image: photo.image });
   const coffee = expandStore(
     products.find(
       (product) => product.store !== cafeteria.store && product.in_stock
@@ -45,6 +46,7 @@ async function main() {
 
   const item = makeProductItem(cafeteria, 2, open);
   assert.equal(item.storeId, cafeteria.store);
+  assert.equal(item.image, photo.image);
   assert.equal(getLineTotal(item), cafeteria.price_cents * 2);
   assert.throws(() => makeProductItem(outOfStock, 1, open), /stock/);
   assert.throws(() => makeProductItem(cafeteria, 1, closed), /closed/);
@@ -62,6 +64,7 @@ async function main() {
   );
   assert.equal(merged.length, 1);
   assert.equal(merged[0].quantity, 5);
+  assert.equal(merged[0].image, photo.image);
   assert.equal(getLineTotal(merged[0]), 1750);
   assert.equal(cart[0].quantity, 2);
   assert.throws(

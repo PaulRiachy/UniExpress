@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import DropdownSelect from "../../components/common/DropdownSelect";
 import { Action } from "../../components/common/FormScreen";
-import { colors } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import {
   demoTopUp,
   getBalance,
@@ -25,6 +25,7 @@ function getTransactionTitle(transaction) {
 }
 
 const WalletScreen = () => {
+  const { styles } = useStyles();
   const insets = useSafeAreaInsets();
   const [balance, setBalance] = useState(null);
   const [transactions, setTransactions] = useState([]);
@@ -112,8 +113,6 @@ const WalletScreen = () => {
       ]}
       data={transactions}
       keyExtractor={(item) => item.id}
-      refreshing={loading}
-      onRefresh={refresh}
       ListHeaderComponent={
         <View style={styles.header}>
           <View style={styles.summary}>
@@ -122,6 +121,7 @@ const WalletScreen = () => {
               {balance === null ? "—" : formatCurrency(balance)}
             </Text>
           </View>
+          {loading && <Text style={styles.detail}>Loading wallet…</Text>}
           {!!loadError && (
             <Text accessibilityRole="alert" style={styles.error}>
               {loadError}
@@ -129,7 +129,7 @@ const WalletScreen = () => {
           )}
           {!!loadError && (
             <Action
-              title="Refresh wallet"
+              title="Retry loading wallet"
               variant="secondary"
               onPress={refresh}
             />
@@ -194,10 +194,10 @@ const WalletScreen = () => {
 
 export default WalletScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
     width: "100%",
@@ -244,4 +244,4 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-});
+}));

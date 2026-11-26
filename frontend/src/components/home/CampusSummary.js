@@ -1,62 +1,94 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-
-import { colors } from "../../constants/theme";
+import { ActivityIndicator, Text, View } from "react-native";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
+import { CAMPUS_TIMEZONE, getCampusBreaks } from "../../utils/campusTime.js";
 import { formatCurrency } from "../../utils/formatters.js";
 import { Action } from "../common/FormScreen";
 
-const CampusSummary = ({ balance, slots, nextSlot, onRetry }) => {
-  let walletValue = "Not initialized";
-  let walletHint = "Your wallet is not set up yet.";
+const campusDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: CAMPUS_TIMEZONE,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
-  if (balance.error) {
-    walletValue = "Balance unavailable";
-    walletHint = balance.error;
-  } else if (balance.value !== null) {
-    walletValue = formatCurrency(balance.value);
-    walletHint = "Simulated campus balance";
+const CampusSummary = ({ firstName, balance, slots, now, onRetry }) => {
+  const { colors, styles } = useStyles();
+  const breaks = getCampusBreaks(slots.value, now);
+  const upcomingBreaks = breaks.filter((item) => !item.hasStarted);
+  const breaksLeft = upcomingBreaks.length;
+  const nextBreak = upcomingBreaks[0]?.slot;
+  const showSchedule = !slots.loading && !slots.error;
+  let nextBreakText = breaks.length
+    ? "No more breaks today."
+    : "No breaks scheduled.";
+  if (nextBreak) {
+    nextBreakText = `Next break from ${nextBreak.start_time} to ${nextBreak.end_time}`;
   }
 
-  let slotValue = "No later slot today";
-  if (slots.error) {
-    slotValue = "Slots unavailable";
-  } else if (nextSlot) {
-    slotValue = `${nextSlot.start_time}–${nextSlot.end_time}`;
+  let balanceText = "Not set up";
+  if (balance.error) {
+    balanceText = "Unavailable";
+  } else if (balance.value !== null) {
+    balanceText = formatCurrency(balance.value);
   }
 
   return (
-    <View style={styles.banner}>
-      <View style={styles.bannerItem}>
-        <Text style={styles.label}>Campus wallet</Text>
-        {balance.loading ? (
-          <ActivityIndicator
-            color={colors.primary}
-            accessibilityLabel="Loading wallet"
-          />
-        ) : (
-          <Text style={styles.value}>{walletValue}</Text>
-        )}
-        <Text style={styles.hint}>
-          {balance.loading ? "Reading your balance…" : walletHint}
+    <View style={styles.summary}>
+      <View style={styles.greetingRow}>
+        <Text accessibilityRole="header" style={styles.greeting}>
+          Hello{firstName ? `, ${firstName}` : ""}!
         </Text>
+        <View style={styles.balance}>
+          <Text style={styles.balanceLabel}>Balance</Text>
+          {balance.loading ? (
+            <ActivityIndicator
+              color={colors.primary}
+              accessibilityLabel="Loading balance"
+            />
+          ) : (
+            <Text
+              style={[
+                styles.balanceValue,
+                balance.value === null && styles.balanceStatus,
+              ]}
+            >
+              {balanceText}
+            </Text>
+          )}
+        </View>
       </View>
+      {!!balance.error && <Text style={styles.error}>{balance.error}</Text>}
 
-      <View style={styles.bannerItem}>
-        <Text style={styles.label}>Next class break</Text>
-        {slots.loading ? (
+      <View style={styles.schedule}>
+        <View style={styles.dateRow}>
+          <Text accessibilityRole="header" style={styles.date}>
+            {campusDate.format(now)}
+          </Text>
+          {showSchedule && (
+            <Text style={styles.count}>
+              {breaksLeft} {breaksLeft === 1 ? "break" : "breaks"} left
+            </Text>
+          )}
+        </View>
+        {slots.loading && (
           <ActivityIndicator
             color={colors.primary}
-            accessibilityLabel="Loading delivery slots"
+            accessibilityLabel="Loading class breaks"
+            style={styles.loader}
           />
-        ) : (
-          <Text style={styles.value}>{slotValue}</Text>
         )}
-        <Text style={styles.hint}>
-          {slots.error || "Today · Beirut time. Confirmed at checkout."}
-        </Text>
+        {!!slots.error && <Text style={styles.error}>{slots.error}</Text>}
+        {showSchedule && <Text style={styles.nextBreak}>{nextBreakText}</Text>}
       </View>
 
       {(!!balance.error || !!slots.error) && (
-        <Action title="Retry banner" variant="text" onPress={onRetry} />
+        <Action
+          title="Retry summary"
+          variant="text"
+          compact
+          onPress={onRetry}
+        />
       )}
     </View>
   );
@@ -64,35 +96,76 @@ const CampusSummary = ({ balance, slots, nextSlot, onRetry }) => {
 
 export default CampusSummary;
 
-const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: colors.pale,
-    borderRadius: 16,
-    padding: 16,
-    marginVertical: 22,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 18,
+const useStyles = createThemedStyles((colors) => ({
+  summary: {
+    gap: 14,
+    marginBottom: 18,
   },
-  bannerItem: {
+  greetingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  greeting: {
     flex: 1,
-    minWidth: 135,
+    color: colors.text,
+    fontSize: 25,
+    fontWeight: "700",
+  },
+  balance: {
+    maxWidth: "48%",
+    alignItems: "center",
+    backgroundColor: colors.pale,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 1,
+  },
+  balanceLabel: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  balanceValue: {
+    color: colors.primary,
+    fontSize: 18,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  balanceStatus: {
+    fontSize: 14,
+  },
+  schedule: {
     gap: 6,
   },
-  label: {
+  dateRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: 8,
+    rowGap: 4,
+  },
+  date: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  count: {
     color: colors.primary,
     fontSize: 13,
     fontWeight: "600",
   },
-  value: {
-    color: colors.text,
-    fontSize: 18,
-    lineHeight: 25,
-    fontWeight: "700",
-  },
-  hint: {
+  nextBreak: {
     color: colors.muted,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
   },
-});
+  error: {
+    color: colors.error,
+    fontSize: 13,
+  },
+  loader: {
+    alignSelf: "flex-start",
+  },
+}));

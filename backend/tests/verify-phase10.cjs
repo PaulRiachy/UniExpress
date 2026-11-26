@@ -63,7 +63,7 @@ const endpoint = "uniexpress/checkout";
 const topUp = "uniexpress/wallet/demo-topup";
 const cancel = (orderId) => `uniexpress/orders/${orderId}/cancel`;
 
-function checkServerSchedule(store, hours, slot) {
+function checkServerSchedule(store, hours, allDayHours, slot) {
   const { validateSchedule } = require("../pb_hooks/campusSchedule.js");
   global.BadRequestError = class extends Error {};
   const readRecord = (row) => ({
@@ -72,7 +72,7 @@ function checkServerSchedule(store, hours, slot) {
     getString: (field) => row[field],
     getBool: (field) => row[field],
   });
-  const database = {
+  const database = (schedule) => ({
     findRecordsByFilter: (
       collection,
       filter,
@@ -80,11 +80,11 @@ function checkServerSchedule(store, hours, slot) {
       limit,
       offset,
       { weekday }
-    ) => hours.filter((row) => row.weekday === weekday).map(readRecord),
-  };
-  const validate = (date, now, window = slot) =>
+    ) => schedule.filter((row) => row.weekday === weekday).map(readRecord),
+  });
+  const validate = (date, now, window = slot, schedule = hours) =>
     validateSchedule(
-      database,
+      database(schedule),
       readRecord(store),
       readRecord(window),
       date,
@@ -126,6 +126,19 @@ function checkServerSchedule(store, hours, slot) {
     assert.throws(
       () => validate("2032-01-05", "2032-01-05T09:30:00Z"),
       /scheduling is unavailable/
+    );
+    for (const instant of [
+      "2026-11-20T21:59:59.999Z",
+      "2026-11-20T22:00:00Z",
+    ]) {
+      assert.equal(
+        validate("2026-11-21", instant, slot, allDayHours),
+        "2026-11-21T07:45:00.000Z"
+      );
+    }
+    assert.throws(
+      () => validate("2026-11-21", "2026-11-21T07:35:00Z", slot, allDayHours),
+      /too soon/
     );
   } finally {
     delete global.BadRequestError;
@@ -204,6 +217,7 @@ async function run() {
   process.env.EXPO_PUBLIC_POCKETBASE_URL = base;
   const auth = await import("../../frontend/src/services/authService.js");
   const orders = await import("../../frontend/src/services/orderService.js");
+  const stores = await import("../../frontend/src/services/catalogService.js");
   const wallet = await import("../../frontend/src/services/walletService.js");
   const delivery =
     await import("../../frontend/src/services/deliveryService.js");
@@ -285,7 +299,15 @@ async function run() {
     ...cafeteria,
     hours: catalog.store_hours.filter((row) => row.store === cafeteria.id),
   };
-  checkServerSchedule(cafeteria, seedStore.hours, slot);
+  const demoStore = await stores.getStoreById(cafeteria.id);
+  checkServerSchedule(cafeteria, seedStore.hours, demoStore.hours, slot);
+  const weekend = checkout.getDeliveryDates(
+    demoStore,
+    slots,
+    new Date("2026-11-20T21:59:59.999Z")
+  );
+  assert.equal(weekend[0].date, "2026-11-21");
+  assert.equal(weekend[0].slots[0].id, slot.id);
   const dates = checkout.getDeliveryDates(seedStore, slots, benchmark);
   assert.equal(dates[0].date, "2026-11-16");
   assert.ok(!dates[0].slots.some((record) => record.id === slot.id));
@@ -340,12 +362,22 @@ async function run() {
     /page and copy counts/
   );
 
-  // Set a predictable schedule on the disposable database so the test works on weekends and after hours.
   const current = hoursFor(cafeteria, campus.weekday);
   await patch("store_hours", current.id, { is_closed: true });
   await rejected(input(), a, /store is closed/);
+  await patch("store_hours", current.id, { is_closed: false });
+  for (const fields of [{ opens_at: "24:00" }, { closes_at: "24:01" }]) {
+    await api(
+      "PATCH",
+      collection("store_hours", "/" + current.id),
+      admin,
+      fields,
+      400
+    );
+  }
+
+  // Make the other disposable test stores available on weekends and after hours.
   for (const store of [
-    cafeteria,
     printer,
     catalog.stores.find((record) => record.id === outOfStock.store),
   ]) {
@@ -354,7 +386,7 @@ async function run() {
       await patch("store_hours", hoursFor(store, weekday).id, {
         is_closed: false,
         opens_at: "00:00",
-        closes_at: "23:59",
+        closes_at: "24:00",
       });
     }
   }

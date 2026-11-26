@@ -1,30 +1,39 @@
 import { useState } from "react";
-import { Image, Text, View, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { Image, Text, View } from "react-native";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 
 const CatalogImage = ({
   uri,
   name,
+  fallbackSource,
   large = false,
   placeholderIcon = false,
+  style,
 }) => {
+  const { styles } = useStyles();
   const [failedUri, setFailedUri] = useState(null);
-  const style = [styles.image, large && styles.large];
-  return uri && failedUri !== uri ? (
+  const hasRemoteImage = Boolean(uri) && failedUri !== uri;
+  const source = hasRemoteImage ? { uri } : fallbackSource;
+  const imageStyle = [
+    styles.surface,
+    large ? styles.large : styles.thumbnail,
+    style,
+  ];
+  return source ? (
     <Image
-      source={{ uri }}
+      source={source}
       accessibilityLabel={name}
-      style={style}
-      resizeMode="cover"
-      onError={() => setFailedUri(uri)}
+      style={imageStyle}
+      resizeMode={large ? "contain" : "cover"}
+      onError={hasRemoteImage ? () => setFailedUri(uri) : undefined}
     />
   ) : (
     <View
-      style={[style, styles.placeholder]}
+      style={[imageStyle, styles.placeholder]}
       accessibilityLabel={`${name}, no image`}
     >
       {placeholderIcon ? (
-        <View style={styles.picture}>
+        <View style={[styles.picture, large && styles.largePicture]}>
           <View style={styles.sun} />
           <View style={styles.hill} />
         </View>
@@ -39,17 +48,19 @@ const CatalogImage = ({
 
 export default CatalogImage;
 
-const styles = StyleSheet.create({
-  image: {
-    width: 64,
-    height: 64,
+const useStyles = createThemedStyles((colors) => ({
+  surface: {
     borderRadius: 12,
     backgroundColor: colors.pale,
   },
+  thumbnail: {
+    width: 64,
+    height: 64,
+  },
   large: {
     width: "100%",
-    height: 200,
-    borderRadius: 16,
+    aspectRatio: 4 / 3,
+    borderRadius: 18,
   },
   placeholder: {
     justifyContent: "center",
@@ -67,6 +78,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.primary,
     overflow: "hidden",
+  },
+  largePicture: {
+    transform: [{ scale: 1.6 }],
   },
   sun: {
     position: "absolute",
@@ -86,4 +100,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     transform: [{ rotate: "45deg" }],
   },
-});
+}));

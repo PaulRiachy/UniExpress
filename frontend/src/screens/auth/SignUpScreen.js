@@ -1,6 +1,9 @@
 import { useState } from "react";
 
-import FormScreen, { Action } from "../../components/common/FormScreen";
+import FormScreen, {
+  Action,
+  FormLink,
+} from "../../components/common/FormScreen";
 import { faculties } from "../../constants/faculties";
 import useAuth from "../../hooks/useAuth";
 import {
@@ -77,9 +80,9 @@ const SignUpScreen = ({ navigation }) => {
         disabled={auth.loading}
         onPress={handleSubmit}
       />
-      <Action
-        variant="text"
-        title="Already have an account? Log In"
+      <FormLink
+        prompt="Already have an account?"
+        label="Log in"
         disabled={auth.loading}
         onPress={handleBackToLogin}
       />

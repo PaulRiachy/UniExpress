@@ -1,19 +1,41 @@
-export const colors = {
+export const lightColors = {
   primary: "#005FCC",
+  primaryFill: "#005FCC",
   primaryPressed: "#004FA8",
-  white: "#FFFFFF",
+  onPrimary: "#FFFFFF",
+  background: "#FFFFFF",
+  surface: "#FFFFFF",
   gray: "#DCE3EA",
+  neutralSurface: "#EEF0F3",
   text: "#1F2937",
   muted: "#64748B",
   pale: "#EAF4FF",
   error: "#B42318",
+  errorSurface: "#FFF0ED",
+  errorPressed: "#FCE2DD",
+  disabledSurface: "#ECEDEE",
+  scrim: "rgba(15, 23, 42, 0.35)",
   border: "#DCE3EA",
 };
-// Application palette, not an official university brand specification.
-export const universityName = "Université Antonine";
-export const navigationOptions = {
-  headerStyle: { backgroundColor: colors.white },
-  headerTintColor: colors.primary,
-  headerTitleStyle: { color: colors.text, fontWeight: "600" },
-  contentStyle: { backgroundColor: colors.white },
+
+export const darkColors = {
+  primary: "#90C2FF",
+  primaryFill: "#005FCC",
+  primaryPressed: "#004FA8",
+  onPrimary: "#FFFFFF",
+  background: "#101827",
+  surface: "#172337",
+  gray: "#344760",
+  neutralSurface: "#223146",
+  text: "#F1F5F9",
+  muted: "#ADBBD0",
+  pale: "#172F4F",
+  error: "#FFB4AB",
+  errorSurface: "#3A2228",
+  errorPressed: "#4A292F",
+  disabledSurface: "#273446",
+  scrim: "rgba(0, 0, 0, 0.6)",
+  border: "#41536B",
 };
+
+export const navigationOptions = { headerShown: false };

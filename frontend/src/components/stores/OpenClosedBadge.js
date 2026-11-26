@@ -1,7 +1,8 @@
-import { Text, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { Text } from "react-native";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 
 const OpenClosedBadge = ({ status }) => {
+  const { styles } = useStyles();
   return (
     <Text style={[styles.badge, !status.isOpen && styles.closed]}>
       {status.label}
@@ -11,7 +12,7 @@ const OpenClosedBadge = ({ status }) => {
 
 export default OpenClosedBadge;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   badge: {
     color: colors.primary,
     backgroundColor: colors.pale,
@@ -25,6 +26,6 @@ const styles = StyleSheet.create({
   },
   closed: {
     color: colors.error,
-    backgroundColor: "#FFF0ED",
+    backgroundColor: colors.errorSurface,
   },
-});
+}));

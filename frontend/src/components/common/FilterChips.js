@@ -1,7 +1,8 @@
-import { FlatList, Pressable, Text, StyleSheet } from "react-native";
-import { colors } from "../../constants/theme";
+import { FlatList, Pressable, Text } from "react-native";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 
 const FilterChips = ({ options, value, onChange }) => {
+  const { colors, styles } = useStyles();
   return (
     <FlatList
       horizontal
@@ -34,7 +35,7 @@ const FilterChips = ({ options, value, onChange }) => {
 
 export default FilterChips;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   list: {
     gap: 8,
     paddingVertical: 14,
@@ -49,8 +50,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   active: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: colors.primaryFill,
+    borderColor: colors.primaryFill,
   },
   text: {
     color: colors.text,
@@ -58,6 +59,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   activeText: {
-    color: colors.white,
+    color: colors.onPrimary,
   },
-});
+}));

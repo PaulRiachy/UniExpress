@@ -1,6 +1,7 @@
-import { colors, navigationOptions } from "../constants/theme";
+import { navigationOptions } from "../constants/theme";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { useTheme } from "@react-navigation/native";
 import { StyleSheet } from "react-native";
 import HomeStackNavigator from "./HomeStackNavigator";
 import CartScreen from "../screens/checkout/CartScreen";
@@ -17,6 +18,7 @@ const tabIcons = {
 };
 
 const MainTabNavigator = () => {
+  const { colors } = useTheme();
   const { itemCount } = useCart();
 
   return (
@@ -27,10 +29,10 @@ const MainTabNavigator = () => {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.gray,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
         },
-        sceneStyle: { backgroundColor: colors.white },
+        sceneStyle: { backgroundColor: colors.background },
         tabBarIcon: ({ color, focused, size }) => (
           <Ionicons
             accessible={false}
@@ -47,7 +49,6 @@ const MainTabNavigator = () => {
         name="Home"
         component={HomeStackNavigator}
         options={{
-          headerShown: false,
           popToTopOnBlur: false,
           tabBarRepeatedPressBehavior: { popToTop: true },
         }}

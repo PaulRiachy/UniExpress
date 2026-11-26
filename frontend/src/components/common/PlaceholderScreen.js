@@ -1,6 +1,6 @@
-import { colors, universityName } from "../../constants/theme";
+import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { Action } from "./FormScreen";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PlaceholderScreen = ({
@@ -9,9 +9,9 @@ const PlaceholderScreen = ({
   actions = [],
   headerContent,
 }) => {
+  const { styles } = useStyles();
   const insets = useSafeAreaInsets();
 
-  // Navigator headers protect the top; inset the content at the sides and bottom.
   return (
     <FlatList
       style={styles.screen}
@@ -30,7 +30,6 @@ const PlaceholderScreen = ({
       keyExtractor={(item) => item.label}
       ListHeaderComponent={
         <View style={styles.introduction}>
-          <Text style={styles.caption}>{universityName}</Text>
           <Text accessibilityRole="header" style={styles.title}>
             {title}
           </Text>
@@ -56,10 +55,10 @@ const PlaceholderScreen = ({
 
 export default PlaceholderScreen;
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   content: {
     paddingTop: 28,
@@ -67,13 +66,6 @@ const styles = StyleSheet.create({
   },
   introduction: {
     marginBottom: 24,
-  },
-  caption: {
-    color: colors.muted,
-    fontSize: 14,
-    lineHeight: 22,
-    marginBottom: 16,
-    textAlign: "center",
   },
   title: {
     textAlign: "center",
@@ -96,7 +88,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   button: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryFill,
     borderRadius: 10,
     padding: 16,
     minHeight: 48,
@@ -106,8 +98,8 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   buttonText: {
-    color: colors.white,
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: "600",
   },
-});
+}));
