@@ -53,12 +53,12 @@ Check the PocketBase status at the bottom of Login. Use **Sign Up** to create a 
 
 ## Features
 
-| Tab | What you can do |
-| --- | --- |
-| Home | Search and filter stores, check opening hours and the next eligible delivery, choose food and drink sizes or food extras, and configure a print job. |
-| Cart | Review one store's items, then choose a building, room, and eligible break at checkout. Pay with the campus wallet or cash. |
-| Orders | Track the delivery, cancel while it is Received, tap stars to rate a delivered order, and reorder from history. |
-| Profile | Edit your details, save locations, switch to dark mode, and view or top up the wallet. |
+| Tab     | What you can do                                                                                                                                      |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home    | Search and filter stores, check opening hours and the next eligible delivery, choose food and drink sizes or food extras, and configure a print job. |
+| Cart    | Review one store's items, then choose a building, room, and eligible break at checkout. Pay with the campus wallet or cash.                          |
+| Orders  | Track the delivery, cancel while it is Received, tap stars to rate a delivered order, and reorder from history.                                      |
+| Profile | Edit your details, save locations, switch to dark mode, and view or top up the wallet.                                                               |
 
 **Try a first order.** Open the seeded Cafeteria, which is open 24/7 for testing. Add two Medium Waters, choose an available building, room, and break, and place a cash order. The seeded subtotal is $2.00, and the total is $2.50. Delivery costs $0.50 up to and including a $10 subtotal and is free above $10. Watch the order reach Delivered, then try the star rating.
 
@@ -66,14 +66,8 @@ Check the PocketBase status at the bottom of Login. Use **Sign Up** to create a 
 
 The JavaScript app uses React Native and Expo for the screens, and React Navigation for the tabs and stacks. The cart lives in memory while you use the app. The instructor-approved PocketBase backend stores accounts, catalog data, orders, wallet transactions, and saved locations. The app previews prices and schedules, and PocketBase validates them before saving an order or changing the wallet balance.
 
-| Folder | What to look for |
-| --- | --- |
-| `frontend/src/` | Screens, reusable UI, navigation, shared state, and the service functions that call PocketBase. |
-| `backend/pb_migrations/` and `backend/seed/` | Database setup and sample data. |
-| `backend/pb_hooks/` | Server-side checkout, wallet, delivery status, cancellation, and rating rules. |
-
-## Project guides
-
-- [Project report (PDF)](docs/UniExpress-Project-Report.pdf) explains each screen and follows an example order from the app to PocketBase.
-- [Testing process](docs/TESTING_PROCESS.md) lists the automated commands and phone walkthrough.
-- [Requirements checklist](docs/REQUIREMENTS_CHECK.md) maps the app and submission materials to the brief.
+| Folder                                       | What to look for                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `frontend/src/`                              | Screens, reusable UI, navigation, shared state, and the service functions that call PocketBase. |
+| `backend/pb_migrations/` and `backend/seed/` | Database setup and sample data.                                                                 |
+| `backend/pb_hooks/`                          | Server-side checkout, wallet, delivery status, cancellation, and rating rules.                  |
