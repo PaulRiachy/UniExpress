@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { Alert, FlatList, Pressable, Text, View } from "react-native";
+import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import DropdownSelect from "../../components/common/DropdownSelect";
 import { Action } from "../../components/common/FormScreen";
+import OrderCard from "../../components/orders/OrderCard";
 import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 import { getMyOrders } from "../../services/orderService";
-import { formatCampusDateTime, formatCurrency } from "../../utils/formatters";
 import { filterOrders, orderStatuses } from "../../utils/orders";
 
 const statuses = ["All statuses", ...Object.values(orderStatuses)];
@@ -86,8 +86,12 @@ const OrderHistoryScreen = ({ navigation }) => {
       ]}
       data={visible}
       keyExtractor={(order) => order.id}
-      refreshing={loading && orders.length > 0}
-      onRefresh={refresh}
+      refreshControl={
+        <RefreshControl
+          refreshing={loading && orders.length > 0}
+          onRefresh={refresh}
+        />
+      }
       ListHeaderComponent={
         <View style={styles.header}>
           {orders.length > 0 && (
@@ -137,45 +141,15 @@ const OrderHistoryScreen = ({ navigation }) => {
         )
       }
       renderItem={({ item }) => (
-        <View style={styles.order}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Opens order details"
-            onPress={() =>
-              navigation.navigate("OrderTracking", { orderId: item.id })
-            }
-            style={({ pressed }) => [
-              styles.orderDetails,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.summaryRow}>
-              <Text style={styles.storeName}>
-                {item.expand?.store?.name || "Campus store"}
-              </Text>
-              <Text style={styles.total}>
-                {formatCurrency(item.total_cents)}
-              </Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.date}>
-                {formatCampusDateTime(item.created)}
-              </Text>
-              <Text style={styles.status}>{orderStatuses[item.status]}</Text>
-            </View>
-            <Text style={styles.link}>View order ›</Text>
-          </Pressable>
-          <View style={styles.reorder}>
-            <Action
-              title={reordering === item.id ? "Checking items…" : "Reorder"}
-              accessibilityLabel={`Reorder from ${item.expand?.store?.name || "campus store"}`}
-              variant="secondary"
-              compact
-              disabled={Boolean(reordering)}
-              onPress={() => handleReorder(item)}
-            />
-          </View>
-        </View>
+        <OrderCard
+          order={item}
+          reordering={reordering === item.id}
+          reorderDisabled={Boolean(reordering)}
+          onPress={() =>
+            navigation.navigate("OrderTracking", { orderId: item.id })
+          }
+          onReorder={() => handleReorder(item)}
+        />
       )}
     />
   );
@@ -204,55 +178,6 @@ const useStyles = createThemedStyles((colors) => ({
   },
   filter: {
     flex: 1,
-  },
-  order: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  orderDetails: {
-    padding: 14,
-    gap: 8,
-  },
-  pressed: {
-    backgroundColor: colors.pale,
-  },
-  summaryRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    gap: 12,
-  },
-  storeName: {
-    flexShrink: 1,
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  total: {
-    color: colors.text,
-    fontWeight: "700",
-  },
-  date: {
-    flexShrink: 1,
-    color: colors.muted,
-  },
-  status: {
-    flexShrink: 1,
-    color: colors.primary,
-    fontWeight: "600",
-    textAlign: "right",
-  },
-  reorder: {
-    alignItems: "flex-end",
-    paddingHorizontal: 14,
-    paddingBottom: 12,
-  },
-  link: {
-    color: colors.primary,
-    fontWeight: "600",
   },
   empty: {
     color: colors.muted,

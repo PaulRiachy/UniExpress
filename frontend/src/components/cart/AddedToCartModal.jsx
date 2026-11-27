@@ -2,6 +2,7 @@ import { Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { createThemedStyles } from "../../hooks/useThemedStyles";
+import { formatProductOptions } from "../../utils/catalog";
 
 const ModalAction = ({ title, onPress, primary = false }) => {
   const { styles } = useStyles();
@@ -24,6 +25,7 @@ const ModalAction = ({ title, onPress, primary = false }) => {
 
 const AddedToCartModal = ({ item, continueTitle, onContinue, onGoToCart }) => {
   const { styles } = useStyles();
+  const choices = formatProductOptions(item?.options);
   return (
     <Modal
       visible={Boolean(item)}
@@ -45,6 +47,7 @@ const AddedToCartModal = ({ item, continueTitle, onContinue, onGoToCart }) => {
               {item.name} x{item.quantity} added
             </Text>
           )}
+          {!!choices && <Text style={styles.summary}>{choices}</Text>}
           <View style={styles.actions}>
             <ModalAction title={continueTitle} onPress={onContinue} />
             <ModalAction title="Go to cart" onPress={onGoToCart} primary />

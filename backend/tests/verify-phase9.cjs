@@ -11,6 +11,8 @@ const {
 const [photo] = require("../seed/product-photos.json");
 
 async function main() {
+  const { checkoutItems, getDeliveryFee } =
+    await import("../../frontend/src/utils/checkout.js");
   const { estimatePrintJob } =
     await import("../../frontend/src/utils/calculations.js");
   const {
@@ -78,6 +80,51 @@ async function main() {
   const adjusted = changeProductQuantity(merged, item.id, 1);
   assert.equal(getLineTotal(adjusted[0]), 350);
   assert.throws(() => changeProductQuantity(cart, item.id, 0), /quantity/);
+
+  const configured = {
+    ...cafeteria,
+    options_json: [
+      { id: "medium", label: "Medium", group: "size", price_delta_cents: 0 },
+      { id: "large", label: "Large", group: "size", price_delta_cents: 50 },
+      {
+        id: "chips",
+        label: "Side of chips",
+        group: "extra",
+        price_delta_cents: 50,
+      },
+    ],
+  };
+  const medium = makeProductItem(configured, 1, open);
+  const large = makeProductItem(configured, 2, open, ["chips", "large"]);
+  assert.deepEqual(
+    medium.options.map((option) => option.id),
+    ["medium"]
+  );
+  assert.equal(large.unitPriceCents, configured.price_cents + 100);
+  const variants = saveCartItem([medium], large);
+  assert.equal(variants.length, 2);
+  const combined = saveCartItem(
+    variants,
+    makeProductItem(configured, 1, open, ["large", "chips"])
+  );
+  assert.deepEqual(
+    combined.map((entry) => entry.quantity),
+    [1, 3]
+  );
+  assert.deepEqual(checkoutItems(combined)[1], {
+    type: "product",
+    productId: configured.id,
+    quantity: 3,
+    options: ["large", "chips"],
+  });
+  assert.throws(
+    () => makeProductItem(configured, 1, open, ["chips"]),
+    /options/
+  );
+  assert.deepEqual(
+    [999, 1000, 1001].map((cents) => getDeliveryFee(cents, policy)),
+    [50, 50, 0]
+  );
 
   const values = {
     documentName: "  Lecture notes.pdf  ",

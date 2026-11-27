@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CatalogFeedback from "../../components/common/CatalogFeedback";
@@ -96,6 +103,7 @@ const HomeScreen = ({ navigation }) => {
         firstName={firstName}
         balance={balance}
         slots={slots}
+        stores={{ value: stores, loading, error }}
         now={now}
         onRetry={refresh}
       />
@@ -158,8 +166,12 @@ const HomeScreen = ({ navigation }) => {
       ]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      onRefresh={refresh}
-      refreshing={loading && stores.length > 0}
+      refreshControl={
+        <RefreshControl
+          refreshing={loading && stores.length > 0}
+          onRefresh={refresh}
+        />
+      }
       ListHeaderComponent={header}
       ListEmptyComponent={
         <CatalogFeedback

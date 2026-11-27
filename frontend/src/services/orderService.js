@@ -37,7 +37,7 @@ export async function getMyOrders() {
   return serviceRequest((options) =>
     client.collection("orders").getFullList({
       ...options,
-      expand: "store",
+      expand: "store,order_items_via_order",
       sort: "-created,-id",
     })
   );

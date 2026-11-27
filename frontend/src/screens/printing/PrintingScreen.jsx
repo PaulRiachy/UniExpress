@@ -20,7 +20,7 @@ import {
 import { formatCurrency } from "../../utils/formatters.js";
 
 const fields = [
-  { key: "documentName", label: "Document name (simulated)" },
+  { key: "documentName", label: "Document name" },
   { key: "pages", label: "Pages per copy", keyboardType: "number-pad" },
   { key: "copies", label: "Copies", keyboardType: "number-pad" },
   { key: "color", label: "Color", options: printOptions.color },
@@ -161,7 +161,6 @@ const PrintingScreen = ({ navigation, route }) => {
         busy={saving}
         onChange={handleChange}
         fieldErrors={submitted ? estimate.fieldErrors : {}}
-        message="Enter a document name to simulate printing."
       >
         <View style={styles.estimate}>
           <OpenClosedBadge status={status} />

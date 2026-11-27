@@ -4,7 +4,7 @@ const { checkFields, matches, requestPattern, findOne, insert } = require(
 const topUpAmounts = [500, 1000, 2000];
 const topUpBalanceLimit = 10000;
 const descriptions = {
-  demo_topup: "Demo wallet top-up",
+  demo_topup: "Wallet top-up",
   payment: "Campus order payment",
   refund: "Cancelled campus order refund",
 };
@@ -46,7 +46,7 @@ function topUp(app, user, body) {
     !topUpAmounts.includes(amountCents) ||
     !matches(requestId, requestPattern)
   ) {
-    throw new BadRequestError("Choose a demo top-up of $5, $10, or $20.");
+    throw new BadRequestError("Choose a top-up of $5, $10, or $20.");
   }
   let result;
   app.runInTransaction((tx) => {
@@ -71,7 +71,7 @@ function topUp(app, user, body) {
       topUpBalanceLimit
     ) {
       throw new BadRequestError(
-        "A demo top-up cannot take your balance above $100."
+        "A top-up cannot take your balance above $100."
       );
     }
     wallet = wallet || insert(tx, "wallets", { user, balance_cents: 0 });

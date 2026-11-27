@@ -20,16 +20,16 @@ Implemented 2026-11-17 for the current PocketBase dataset. **Final acceptance is
 | Location | Files |
 |---|---|
 | Services | `frontend/src/services/catalogService.js`, `frontend/src/services/walletService.js` |
-| Shared UI | `frontend/src/components/common/CatalogFeedback.js`, `CatalogImage.js`, `FilterChips.js` |
-| Store/product UI | `frontend/src/components/stores/StoreCard.js`, `OpenClosedBadge.js`; `frontend/src/components/products/ProductCard.js`, `QuantitySelector.js` |
+| Shared UI | `frontend/src/components/common/CatalogFeedback.jsx`, `CatalogImage.jsx`, `FilterChips.jsx` |
+| Store/product UI | `frontend/src/components/stores/StoreCard.jsx`, `OpenClosedBadge.jsx`; `frontend/src/components/products/ProductCard.jsx`, `QuantitySelector.jsx` |
 | Hook/utilities | `frontend/src/hooks/useStoreStatus.js`; `frontend/src/utils/campusTime.js`, `catalog.js`, `formatters.js` |
 | Verification | `backend/tests/verify-phase8.cjs`, this report |
 
 ## Files modified
 
-- `frontend/src/screens/home/HomeScreen.js`
-- `frontend/src/screens/store/StoreScreen.js`
-- `frontend/src/screens/store/ProductDetailsScreen.js`
+- `frontend/src/screens/home/HomeScreen.jsx`
+- `frontend/src/screens/store/StoreScreen.jsx`
+- `frontend/src/screens/store/ProductDetailsScreen.jsx`
 - `frontend/src/services/deliveryService.js` — added read-only delivery-slot retrieval; existing locations/building functions preserved.
 - `docs/DEVELOPMENT_PLAN.md` — implementation, results, limitations and pending acceptance.
 
@@ -87,8 +87,8 @@ The opened store screen displays the full banner photo above the store name, cat
 ## Home campus summary
 
 - The 2026-11-26 Home layout update puts the read-only balance in a compact card beside the greeting. The label and amount are centered, and the card fits the displayed text within the space available. A zero balance displays `$0.00`, and a missing wallet displays “Not set up”.
-- The schedule shows today's Beirut date and the remaining break count, with the next break's time range below them. Each break stops counting at its start time. After the last start, the summary reads “0 breaks left” and “No more breaks today.” The shared Home clock refreshes the date and schedule at Beirut midnight.
-- Slots are recurring `HH:mm` records. Home shows the campus timetable, and checkout validates eligibility against the store's hours and preparation time.
+- The schedule shows today's Beirut date and remaining class-break count. Each break stops counting at its start time. The shared Home clock refreshes the date and schedule at Beirut midnight.
+- Below the count, Home shows the next delivery window across all currently open stores. It uses checkout's eligibility rules. Current time plus prep time must be at or before the start, and the full break must fit inside store hours on the delivery date. If the earliest eligible break is after today, Home shows its date. If no store can fulfill a slot, Home says “No delivery slots available.”
 - Loading, empty and error states appear in the summary. Balance and slot errors offer a retry while stores remain browsable.
 - Login calls the PocketBase health service and aborts its request when the screen loses focus. The bottom status can be tapped to check again. Home reports catalog failures through its existing loading and retry states.
 
@@ -118,7 +118,7 @@ The new integration test uses only Node built-ins, the installed SDK through ser
 3. Browse each store and product; check ID correctness, back behavior, tabs, product grouping, image/fallback, descriptions/currency and Ruler's unavailable state. Printing Office should show the intentional empty state.
 4. Check quantities at 1 and 99 and changing estimates. No add action may change the cart. Confirm the no-options state; populated options cannot be accepted until their contract is defined.
 5. Confirm Open/Closed in Beirut time while the phone uses another timezone. Background/resume around opening/closing and slot boundaries; check visible status updates and that leaving screens stops their clocks.
-6. Check the balance beside the greeting with missing, zero and funded wallets. Confirm today's Beirut date, the break count and the next break time. At a break start, check that the count drops and the next time updates. After the last start, check “No more breaks today.” Check both themes and large text sizes.
+6. Check the balance beside the greeting with missing, zero and funded wallets. Confirm today's Beirut date and that the count drops when a break starts. Compare the next delivery with checkout for an open store. After today's last break, check that Home shows the next eligible date if available. Check both themes and large text sizes.
 7. Check the small PocketBase status on Login, then exercise store, product and campus summary retries on Home after restoring the connection. Refresh after an admin edits synthetic catalog data.
 8. Recheck login, registration, logout, protected navigation, profile editing, saved-location CRUD, field-specific validation and the department dropdown. Automated service regressions passed; the physical UI has not been exercised.
 

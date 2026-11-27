@@ -195,7 +195,7 @@ async function main() {
   );
   const initial = await service.syncDelivery(active.id);
   assert.equal(initial.status, "received");
-  assert.match(initial.courierName, /demo/);
+  assert.equal(initial.courierName, "Nour");
   assert.equal((await service.syncDelivery(cancelled.id)).status, "cancelled");
   const detail = await service.getOrder(active.id);
   assert.equal(detail.expand.store.name, cafeteria.name);
@@ -245,6 +245,22 @@ async function main() {
   const [item] = build();
   assert.equal(item.unitPriceCents, 395);
   assert.equal(item.quantity, 2);
+  assert.deepEqual(
+    item.options.map((option) => option.id),
+    ["medium"]
+  );
+  const selection = [
+    { id: "large", label: "Large" },
+    { id: "chips", label: "Side of chips" },
+  ];
+  const configuredLine = { ...lines[0], selected_options_json: selection };
+  const [configuredItem] = build([configuredLine]);
+  assert.equal(configuredItem.unitPriceCents, 495);
+  assert.deepEqual(
+    configuredItem.options.map(({ id, label }) => ({ id, label })),
+    selection
+  );
+  await patch("order_items", lines[0].id, { selected_options_json: selection });
   assert.throws(() => build(lines, printer.id), /no longer be reordered/);
   assert.throws(
     () => build([{ ...lines[0], selected_options_json: ["extra"] }]),
@@ -330,6 +346,11 @@ async function main() {
     ""
   );
   const feed = await service.getMyOrders();
+  assert.deepEqual(
+    feed.find((order) => order.id === active.id).expand.order_items_via_order[0]
+      .selected_options_json,
+    selection
+  );
   assert.deepEqual(
     filterOrders(feed, cafeteria.name, "Delivered").map((order) => order.id),
     [active.id]

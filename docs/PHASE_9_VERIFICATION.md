@@ -19,9 +19,9 @@ Implemented 2026-11-25. **Development PC checks passed. Physical Expo Go accepta
 
 | Location | Files |
 | --- | --- |
-| Shared cart state | `frontend/src/context/CartContext.js`, `frontend/src/hooks/useCart.js` |
-| Cart display | `frontend/src/components/cart/CartItem.js`, `frontend/src/components/cart/CartTotals.js`, `frontend/src/components/cart/AddedToCartModal.js` |
-| Navigation | `frontend/src/navigation/HomeStackNavigator.js` |
+| Shared cart state | `frontend/src/context/CartContext.jsx`, `frontend/src/hooks/useCart.js` |
+| Cart display | `frontend/src/components/cart/CartItem.jsx`, `frontend/src/components/cart/CartTotals.jsx`, `frontend/src/components/cart/AddedToCartModal.jsx` |
+| Navigation | `frontend/src/navigation/HomeStackNavigator.jsx` |
 | Pricing and validation | `frontend/src/services/pricingService.js`, `frontend/src/utils/calculations.js`, `frontend/src/utils/cart.js` |
 | Verification | `backend/tests/verify-phase9.cjs`, this report |
 
@@ -29,12 +29,12 @@ Implemented 2026-11-25. **Development PC checks passed. Physical Expo Go accepta
 
 | Location | Change |
 | --- | --- |
-| `frontend/src/navigation/RootNavigator.js` | Scope the cart to the signed-in user. |
-| `frontend/src/navigation/MainStackNavigator.js`, `frontend/src/navigation/MainTabNavigator.js` | Display the Cart badge and preserve the Home browsing stack across tab switches. |
-| `frontend/src/screens/store/StoreScreen.js`, `frontend/src/screens/store/ProductDetailsScreen.js` | Open the printing form from the Printing Office and add available products to the cart. |
-| `frontend/src/screens/printing/PrintingScreen.js`, `frontend/src/screens/checkout/CartScreen.js` | Replace the previews with the printing form and editable cart. |
-| `frontend/src/components/common/FormScreen.js` | Allow numeric keyboards for page and copy fields and provide compact cart actions. |
-| `frontend/src/components/common/CatalogImage.js`, `frontend/src/components/products/QuantitySelector.js` | Add the cart's image placeholder icon and compact quantity stepper. |
+| `frontend/src/navigation/RootNavigator.jsx` | Scope the cart to the signed-in user. |
+| `frontend/src/navigation/MainStackNavigator.jsx`, `frontend/src/navigation/MainTabNavigator.jsx` | Display the Cart badge and preserve the Home browsing stack across tab switches. |
+| `frontend/src/screens/store/StoreScreen.jsx`, `frontend/src/screens/store/ProductDetailsScreen.jsx` | Open the printing form from the Printing Office and add available products to the cart. |
+| `frontend/src/screens/printing/PrintingScreen.jsx`, `frontend/src/screens/checkout/CartScreen.jsx` | Replace the previews with the printing form and editable cart. |
+| `frontend/src/components/common/FormScreen.jsx` | Allow numeric keyboards for page and copy fields and provide compact cart actions. |
+| `frontend/src/components/common/CatalogImage.jsx`, `frontend/src/components/products/QuantitySelector.jsx` | Add the cart's image placeholder icon and compact quantity stepper. |
 | `docs/ARCHITECTURE.md` | Document the Home stack inside the tabs. |
 | `docs/DEVELOPMENT_PLAN.md` | Record the Phase 9 checkpoint and link this report. |
 

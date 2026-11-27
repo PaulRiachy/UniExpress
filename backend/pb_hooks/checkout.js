@@ -14,6 +14,7 @@ const { findWallet, recordChange } = require(__hooks + "/wallet.js");
 const MAX_PAGES = 200;
 const MAX_LINES = 250;
 const MAX_TOTAL_CENTS = 100000000;
+const optionIdPattern = /^[a-z0-9-]{1,32}$/;
 
 function normalizePrint(spec) {
   checkFields(spec, [
@@ -84,7 +85,6 @@ function normalizeOrder(body) {
       "Checkout requires between 1 and 250 cart lines."
     );
   }
-  const products = new Set();
   let printedPages = 0;
   const items = body.items.map((item) => {
     if (item?.type === "printing") {
@@ -100,15 +100,13 @@ function normalizeOrder(body) {
       !matches(productId, idPattern) ||
       !positiveCount(quantity, 99) ||
       !Array.isArray(options) ||
-      options.length ||
-      products.has(productId)
+      !options.every((option) => matches(option, optionIdPattern)) ||
+      new Set(options).size !== options.length
     ) {
-      throw new BadRequestError(
-        "Check your product quantities and options. Each product belongs on one cart line."
-      );
+      throw new BadRequestError("Check your product quantities and options.");
     }
-    products.add(productId);
-    return { type, productId, quantity, options };
+    const sortedOptions = [...options].sort();
+    return { type, productId, quantity, options: sortedOptions };
   });
   if (printedPages > MAX_PAGES)
     throw new BadRequestError(
@@ -131,6 +129,48 @@ function activeRecord(app, collection, id, message) {
   });
   if (!record) throw new BadRequestError(message);
   return record;
+}
+
+function selectProductOptions(product, ids) {
+  const options = JSON.parse(product.getString("options_json") || "null") ?? [];
+  if (
+    !Array.isArray(options) ||
+    !options.every(
+      (option) =>
+        option &&
+        matches(option.id, optionIdPattern) &&
+        typeof option.label === "string" &&
+        option.label.trim() &&
+        ["size", "extra"].includes(option.group) &&
+        Number.isSafeInteger(option.price_delta_cents)
+    ) ||
+    new Set(options.map((option) => option.id)).size !== options.length
+  ) {
+    throw new BadRequestError(
+      "Product options are unavailable. Update your cart."
+    );
+  }
+  const sizes = options.filter((option) => option.group === "size");
+  if (!ids.length && !options.length) return [];
+  // Orders from older clients use the base size when no choices were sent.
+  const selected = ids.length
+    ? options.filter((option) => ids.includes(option.id))
+    : [sizes.find((option) => option.id === "medium") ?? sizes[0]].filter(
+        Boolean
+      );
+  const selectedSizes = selected.filter((option) => option.group === "size");
+  if (
+    (ids.length && selected.length !== ids.length) ||
+    selectedSizes.length !== 1
+  ) {
+    throw new BadRequestError(
+      "Choose available product options with one size."
+    );
+  }
+  return [
+    ...selectedSizes,
+    ...selected.filter((option) => option.group === "extra"),
+  ];
 }
 
 function priceItem(app, store, policy, item) {
@@ -172,19 +212,24 @@ function priceItem(app, store, policy, item) {
       product.getString("name") + " is out of stock. Update your cart."
     );
   }
-  const options = JSON.parse(product.getString("options_json") || "null");
-  if (options !== null && (!Array.isArray(options) || options.length)) {
-    throw new BadRequestError(
-      "Product options are unavailable. Update your cart."
-    );
+  const options = selectProductOptions(product, item.options);
+  const price = options.reduce(
+    (cents, option) => cents + option.price_delta_cents,
+    product.getInt("price_cents")
+  );
+  if (
+    !Number.isSafeInteger(price) ||
+    price < 0 ||
+    price * item.quantity > MAX_TOTAL_CENTS
+  ) {
+    throw new BadRequestError("The selected product price is unavailable.");
   }
-  const price = product.getInt("price_cents");
   return {
     item_type: "product",
     product: product.id,
     name_snapshot: product.getString("name"),
     quantity: item.quantity,
-    selected_options_json: item.options,
+    selected_options_json: options.map(({ id, label }) => ({ id, label })),
     unit_price_cents: price,
     line_total_cents: price * item.quantity,
   };
@@ -249,6 +294,20 @@ function placeOrder(app, user, body) {
       throw new BadRequestError("Checkout pricing is unavailable.");
     }
     const lines = input.items.map((item) => priceItem(tx, store, policy, item));
+    const variants = new Set();
+    for (const line of lines) {
+      if (line.item_type !== "product") continue;
+      const variant = JSON.stringify([
+        line.product,
+        line.selected_options_json.map((option) => option.id),
+      ]);
+      if (variants.has(variant)) {
+        throw new BadRequestError(
+          "Combine matching product options on one cart line."
+        );
+      }
+      variants.add(variant);
+    }
     const subtotal = lines.reduce(
       (sum, line) => sum + line.line_total_cents,
       0
@@ -262,7 +321,7 @@ function placeOrder(app, user, body) {
       );
     }
     const fee =
-      subtotal < policy.getInt("free_delivery_threshold_cents")
+      subtotal <= policy.getInt("free_delivery_threshold_cents")
         ? policy.getInt("delivery_fee_cents")
         : 0;
     const total = subtotal + fee;
@@ -278,7 +337,7 @@ function placeOrder(app, user, body) {
       (!wallet || wallet.getInt("balance_cents") < total)
     ) {
       throw new BadRequestError(
-        "Insufficient wallet balance. Use a demo top-up or choose simulated cash."
+        "Insufficient wallet balance. Add funds or choose cash."
       );
     }
     const order = insert(tx, "orders", {

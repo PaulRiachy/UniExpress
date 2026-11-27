@@ -346,8 +346,21 @@ async function run() {
     a,
     /options/
   );
+  for (const options of [
+    ["chips"],
+    ["small", "large"],
+    [{ id: "medium", label: "Fake", price_delta_cents: -500 }],
+  ]) {
+    await rejected(
+      input({ items: [{ ...product(sandwich), options }] }),
+      a,
+      /options/
+    );
+  }
   await rejected(
-    input({ items: [product(sandwich), product(sandwich)] }),
+    input({
+      items: [product(sandwich), { ...product(sandwich), options: ["medium"] }],
+    }),
     a,
     /one cart line/
   );
@@ -447,7 +460,8 @@ async function run() {
   assert.equal((await ledger()).totalItems, 1);
 
   const walletOrder = input({ paymentMethod: "wallet" });
-  await patch("products", sandwich.id, { price_cents: 275 });
+  const currentSandwichPrice = 275;
+  await patch("products", sandwich.id, { price_cents: currentSandwichPrice });
   const [first, duplicate] = await Promise.all([
     orders.checkout(walletOrder),
     orders.checkout(walletOrder),
@@ -525,8 +539,16 @@ async function run() {
   assert.equal(refunds[0].balance_after_cents, 1000);
 
   const cash = await orders.checkout(input({ items: [product(water, 10)] }));
-  assert.equal(cash.totalCents, 1000);
-  assert.equal((await orders.getOrder(cash.orderId)).delivery_fee_cents, 0);
+  assert.equal(cash.totalCents, 1050);
+  assert.equal((await orders.getOrder(cash.orderId)).delivery_fee_cents, 50);
+  const freeDelivery = await orders.checkout(
+    input({ items: [product(water, 11)] })
+  );
+  assert.equal(freeDelivery.totalCents, 1100);
+  assert.equal(
+    (await orders.getOrder(freeDelivery.orderId)).delivery_fee_cents,
+    0
+  );
   assert.equal(await wallet.getBalance(), 1000);
   const minimum = await orders.checkout(input({ items: [product(water, 2)] }));
   assert.equal(minimum.totalCents, 250);
@@ -544,6 +566,39 @@ async function run() {
     "cancelled"
   );
   assert.equal((await ledger()).totalItems, 3);
+
+  const variants = input({
+    items: [
+      { ...product(sandwich, 2), options: ["chips", "small"] },
+      { ...product(sandwich), options: ["large", "side-salad"] },
+    ],
+  });
+  const configuredOrder = await orders.checkout(variants);
+  const reorderedIds = variants.items.map((item) => ({
+    ...item,
+    options: [...item.options].reverse(),
+  }));
+  assert.deepEqual(
+    await orders.checkout({ ...variants, items: reorderedIds }),
+    configuredOrder
+  );
+  const configuredLines = await orders.getOrderItems(configuredOrder.orderId);
+  const small = configuredLines.find((line) => line.quantity === 2);
+  const large = configuredLines.find((line) => line.quantity === 1);
+  assert.deepEqual(small.selected_options_json, [
+    { id: "small", label: "Small" },
+    { id: "chips", label: "Side of chips" },
+  ]);
+  assert.deepEqual(large.selected_options_json, [
+    { id: "large", label: "Large" },
+    { id: "side-salad", label: "Side salad" },
+  ]);
+  assert.equal(small.unit_price_cents, currentSandwichPrice + 25);
+  assert.equal(large.unit_price_cents, currentSandwichPrice + 125);
+  assert.equal(
+    configuredOrder.totalCents,
+    small.unit_price_cents * 2 + large.unit_price_cents + 50
+  );
 
   for (const amount of [2000, 2000, 2000, 2000, 1000]) {
     await wallet.demoTopUp(amount, randomUUID());

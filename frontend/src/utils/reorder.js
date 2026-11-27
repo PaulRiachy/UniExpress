@@ -1,6 +1,5 @@
 import { estimatePrintJob } from "./calculations.js";
 import { makePrintItem, makeProductItem } from "./cart.js";
-import { hasUnconfiguredOptions } from "./catalog.js";
 
 export function rebuildOrderItems(
   lines,
@@ -13,11 +12,18 @@ export function rebuildOrderItems(
   if (!lines.length) throw new Error("There are no items to reorder.");
   return lines.map((line) => {
     let item;
+    const options = line.selected_options_json ?? [];
     if (
       line.item_type === "product" &&
-      !hasUnconfiguredOptions(line.selected_options_json)
+      Array.isArray(options) &&
+      options.every((option) => typeof option?.id === "string")
     ) {
-      item = makeProductItem(products.get(line.product), line.quantity, now);
+      item = makeProductItem(
+        products.get(line.product),
+        line.quantity,
+        now,
+        options.map((option) => option.id)
+      );
     }
     if (
       line.item_type === "printing" &&

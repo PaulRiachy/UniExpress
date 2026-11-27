@@ -20,6 +20,7 @@ import {
   getOrderRating,
   syncDelivery,
 } from "../../services/orderService";
+import { formatProductOptions } from "../../utils/catalog";
 import { formatCampusDateTime, formatCurrency } from "../../utils/formatters";
 import { deliverySteps, orderStatuses } from "../../utils/orders";
 
@@ -126,7 +127,7 @@ const OrderTrackingScreen = ({ route }) => {
   const confirmCancellation = () => {
     const message =
       order.payment_method === "wallet"
-        ? "Your payment will be returned to your demo wallet."
+        ? "Your payment will be returned to your wallet."
         : "Your delivery will be cancelled.";
     Alert.alert("Cancel order?", message, [
       { text: "Keep order", style: "cancel" },
@@ -141,7 +142,7 @@ const OrderTrackingScreen = ({ route }) => {
   const rows = [
     ...(currentStep >= 0
       ? [
-          { key: "timeline", heading: "Demo delivery timeline" },
+          { key: "timeline", heading: "Delivery timeline" },
           ...deliverySteps.map((step, position) => ({
             key: step,
             step,
@@ -193,12 +194,14 @@ const OrderTrackingScreen = ({ route }) => {
     }
     const line = row.item;
     const spec = line.printing_spec_json;
+    const choices = formatProductOptions(line.selected_options_json);
     return (
       <View style={styles.item}>
         <View style={styles.itemInfo}>
           <Text style={styles.itemName}>
             {line.name_snapshot} ×{line.quantity}
           </Text>
+          {!!choices && <Text style={styles.detail}>{choices}</Text>}
           {line.item_type === "printing" && !!spec && (
             <Text style={styles.detail}>
               {spec.pages} pages × {spec.copies} copies · {spec.color} ·{" "}
@@ -280,21 +283,15 @@ const OrderTrackingScreen = ({ route }) => {
                   </Text>
                 )}
                 {order.status === "delivered" && !!deliveredAt && (
-                  <Text style={styles.detail}>
-                    Demo delivery recorded {deliveredAt}
-                  </Text>
+                  <Text style={styles.detail}>Delivered {deliveredAt}</Text>
                 )}
                 <Text style={styles.total}>
                   {formatCurrency(order.total_cents)} ·{" "}
-                  {order.payment_method === "wallet"
-                    ? "Wallet"
-                    : "Simulated cash"}
+                  {order.payment_method === "wallet" ? "Wallet" : "Cash"}
                 </Text>
                 {order.status === "cancelled" &&
                   order.payment_method === "wallet" && (
-                    <Text style={styles.detail}>
-                      Refunded to your demo wallet.
-                    </Text>
+                    <Text style={styles.detail}>Refunded to your wallet.</Text>
                   )}
               </View>
             )}

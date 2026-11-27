@@ -1,6 +1,11 @@
 import { ActivityIndicator, Text, View } from "react-native";
 import { createThemedStyles } from "../../hooks/useThemedStyles";
-import { CAMPUS_TIMEZONE, getCampusBreaks } from "../../utils/campusTime.js";
+import {
+  CAMPUS_TIMEZONE,
+  getCampusBreaks,
+  getCampusTime,
+} from "../../utils/campusTime.js";
+import { getNextDeliverySlot } from "../../utils/checkout.js";
 import { formatCurrency } from "../../utils/formatters.js";
 import { Action } from "../common/FormScreen";
 
@@ -12,18 +17,20 @@ const campusDate = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-const CampusSummary = ({ firstName, balance, slots, now, onRetry }) => {
+const CampusSummary = ({ firstName, balance, slots, stores, now, onRetry }) => {
   const { colors, styles } = useStyles();
   const breaks = getCampusBreaks(slots.value, now);
   const upcomingBreaks = breaks.filter((item) => !item.hasStarted);
   const breaksLeft = upcomingBreaks.length;
-  const nextBreak = upcomingBreaks[0]?.slot;
   const showSchedule = !slots.loading && !slots.error;
-  let nextBreakText = breaks.length
-    ? "No more breaks today."
-    : "No breaks scheduled.";
-  if (nextBreak) {
-    nextBreakText = `Next break from ${nextBreak.start_time} to ${nextBreak.end_time}`;
+  const nextDelivery = getNextDeliverySlot(stores.value, slots.value, now);
+  let nextDeliveryText = "No delivery slots available.";
+  if (stores.error) {
+    nextDeliveryText = "Could not check delivery availability.";
+  } else if (nextDelivery) {
+    const { date, label, slot } = nextDelivery;
+    const deliveryDay = date === getCampusTime(now).date ? "today" : label;
+    nextDeliveryText = `Next delivery ${deliveryDay}, ${slot.start_time}–${slot.end_time}`;
   }
 
   let balanceText = "Not set up";
@@ -71,15 +78,17 @@ const CampusSummary = ({ firstName, balance, slots, now, onRetry }) => {
             </Text>
           )}
         </View>
-        {slots.loading && (
+        {(slots.loading || (showSchedule && stores.loading)) && (
           <ActivityIndicator
             color={colors.primary}
-            accessibilityLabel="Loading class breaks"
+            accessibilityLabel="Loading delivery schedule"
             style={styles.loader}
           />
         )}
         {!!slots.error && <Text style={styles.error}>{slots.error}</Text>}
-        {showSchedule && <Text style={styles.nextBreak}>{nextBreakText}</Text>}
+        {showSchedule && !stores.loading && (
+          <Text style={styles.nextBreak}>{nextDeliveryText}</Text>
+        )}
       </View>
 
       {(!!balance.error || !!slots.error) && (

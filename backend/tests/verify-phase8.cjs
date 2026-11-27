@@ -30,7 +30,8 @@ async function api(collection, method, suffix, body, token = '', status = 200) {
 
 async function main() {
   const { getCampusTime, getStoreStatus, getCampusBreaks } = await import('../../frontend/src/utils/campusTime.js');
-  const { filterStores, groupProducts, clampQuantity, hasUnconfiguredOptions } = await import('../../frontend/src/utils/catalog.js');
+  const { getNextDeliverySlot } = await import('../../frontend/src/utils/checkout.js');
+  const { filterStores, groupProducts, clampQuantity, getProductOptions } = await import('../../frontend/src/utils/catalog.js');
   const { formatCurrency } = await import('../../frontend/src/utils/formatters.js');
   const seed = JSON.parse(fs.readFileSync(path.join(backend, 'seed/catalog.json'), 'utf8'));
   const campus = JSON.parse(fs.readFileSync(path.join(backend, 'seed/campus.json'), 'utf8'));
@@ -66,6 +67,32 @@ async function main() {
   ]), []);
   const reversed = [...campus.delivery_slots].reverse();
   assert.deepEqual(getCampusBreaks(reversed).map(({ slot }) => slot.id), campus.delivery_slots.map(slot => slot.id));
+  const storeSchedules = seed.stores.map(store => ({
+    ...store,
+    hours: seed.store_hours.filter(row => row.store === store.id),
+  }));
+  const preview = (stores, instant, slots = reversed) =>
+    getNextDeliverySlot(stores, slots, new Date(instant));
+  // Wednesday 09:40 in Beirut leaves exactly five minutes for the Bookstore.
+  assert.equal(preview(storeSchedules, '2026-11-25T07:40:00Z').slot.start_time, '09:45');
+  assert.equal(preview(storeSchedules, '2026-11-25T07:40:00.001Z').slot.start_time, '11:15');
+  assert.equal(preview(storeSchedules, '2026-11-25T07:44:00Z').slot.start_time, '11:15');
+  const withoutBookstore = storeSchedules.filter(store => store.name !== 'Bookstore & Stationery');
+  assert.equal(preview(withoutBookstore, '2026-11-25T07:40:00Z').slot.start_time, '11:15');
+  const shortened = {
+    ...store,
+    hours: store.hours.map(row => row.weekday === 3 ? { ...row, closes_at: '09:55' } : row),
+  };
+  assert.equal(preview([shortened], '2026-11-25T07:15:00Z').date, '2026-11-26');
+  const allDay = {
+    ...store,
+    hours: Array.from({ length: 7 }, (_, weekday) => ({
+      weekday, opens_at: '00:00', closes_at: '24:00', is_closed: false,
+    })),
+  };
+  assert.equal(preview([...storeSchedules, allDay], '2026-11-25T17:00:00Z').date, '2026-11-26');
+  assert.equal(preview(storeSchedules, '2026-11-25T17:00:00Z'), null);
+  assert.equal(preview(storeSchedules, '2026-11-25T07:15:00Z', []), null);
   for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
     const result = spawnSync(process.execPath, ['--input-type=module', '-e',
       "import {getCampusTime} from './frontend/src/utils/campusTime.js'; const t=getCampusTime(new Date('2026-11-15T22:30:00Z')); if(t.date!=='2026-11-16'||t.weekday!==1||t.minutes!==30)process.exit(1);"],
@@ -86,9 +113,10 @@ async function main() {
   for (const [input, expected] of [[0,1],[-1,1],[1,1],[2.9,2],[999,99],[NaN,1]]) assert.equal(clampQuantity(input), expected);
   assert.equal(formatCurrency(0), '$0.00'); assert.equal(formatCurrency(75), '$0.75');
   assert.equal(formatCurrency(250 * 3), '$7.50'); assert.equal(formatCurrency(1.5), 'Price unavailable');
-  assert.equal(hasUnconfiguredOptions([]), false); assert.equal(hasUnconfiguredOptions(null), false);
-  assert.equal(hasUnconfiguredOptions([{ unknown: 'Do not invent a price' }]), true);
+  assert.deepEqual(getProductOptions([]), []); assert.deepEqual(getProductOptions(null), []);
+  assert.equal(getProductOptions([{ unknown: 'Do not invent a price' }]), null);
   console.log('PASS: Beirut winter/summer/boundaries/weekend/day rollover; device-zone independence; slots, combined filters, grouping, cents and quantity limits.');
+  console.log('PASS: Home finds the earliest eligible delivery across stores, including exact prep cutoffs, opening hours and later dates.');
 
   command(['migrate', 'up']);
   const password = crypto.randomBytes(24).toString('base64url');
@@ -161,7 +189,11 @@ async function main() {
     assert.equal(detail.description, product.description);
     assert.equal(detail.expand.store.id, product.store);
     assert.equal(detail.expand.store.hours.length, 7);
-    assert.deepEqual(detail.options_json, []);
+    const category = detail.expand.store.category;
+    const options = getProductOptions(detail.options_json);
+    const sizes = ['small', 'medium', 'large'];
+    const expected = category === 'Food' ? [...sizes, 'chips', 'side-salad'] : category === 'Drinks' ? sizes : [];
+    assert.deepEqual(options.map(option => option.id), expected);
     assert.equal(detail.image, photos.get(product.id));
   }
   const sample = products[0];

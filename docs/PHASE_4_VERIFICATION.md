@@ -38,32 +38,32 @@ All placeholders share a built-in-component layout with safe-area insets for sid
 
 Modified:
 
-- `frontend/App.js`
+- `frontend/App.jsx`
 - `docs/TECH_STACK.md` (installed navigation versions)
 - `docs/DEVELOPMENT_PLAN.md` (implementation evidence and pending device checks)
 
 Created:
 
 ```text
-frontend/src/navigation/RootNavigator.js
-frontend/src/navigation/AuthNavigator.js
-frontend/src/navigation/MainTabNavigator.js
-frontend/src/navigation/MainStackNavigator.js
-frontend/src/components/common/PlaceholderScreen.js
-frontend/src/screens/auth/WelcomeScreen.js
-frontend/src/screens/auth/LoginScreen.js
-frontend/src/screens/auth/SignUpScreen.js
-frontend/src/screens/home/HomeScreen.js
-frontend/src/screens/store/StoreScreen.js
-frontend/src/screens/store/ProductDetailsScreen.js
-frontend/src/screens/printing/PrintingScreen.js
-frontend/src/screens/checkout/CartScreen.js
-frontend/src/screens/checkout/CheckoutScreen.js
-frontend/src/screens/orders/OrderHistoryScreen.js
-frontend/src/screens/orders/OrderTrackingScreen.js
-frontend/src/screens/profile/ProfileScreen.js
-frontend/src/screens/profile/SavedLocationsScreen.js
-frontend/src/screens/profile/WalletScreen.js
+frontend/src/navigation/RootNavigator.jsx
+frontend/src/navigation/AuthNavigator.jsx
+frontend/src/navigation/MainTabNavigator.jsx
+frontend/src/navigation/MainStackNavigator.jsx
+frontend/src/components/common/PlaceholderScreen.jsx
+frontend/src/screens/auth/WelcomeScreen.jsx
+frontend/src/screens/auth/LoginScreen.jsx
+frontend/src/screens/auth/SignUpScreen.jsx
+frontend/src/screens/home/HomeScreen.jsx
+frontend/src/screens/store/StoreScreen.jsx
+frontend/src/screens/store/ProductDetailsScreen.jsx
+frontend/src/screens/printing/PrintingScreen.jsx
+frontend/src/screens/checkout/CartScreen.jsx
+frontend/src/screens/checkout/CheckoutScreen.jsx
+frontend/src/screens/orders/OrderHistoryScreen.jsx
+frontend/src/screens/orders/OrderTrackingScreen.jsx
+frontend/src/screens/profile/ProfileScreen.jsx
+frontend/src/screens/profile/SavedLocationsScreen.jsx
+frontend/src/screens/profile/WalletScreen.jsx
 docs/PHASE_4_VERIFICATION.md
 ```
 

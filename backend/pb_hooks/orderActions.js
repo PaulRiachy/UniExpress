@@ -9,7 +9,7 @@ const {
 } = require(__hooks + "/request.js");
 
 const steps = ["received", "preparing", "on_the_way", "delivered"];
-const demoCourier = "Nour (demo)";
+const defaultCourier = "Nour";
 
 function advanceDelivery(app, order, now) {
   const status = order.getString("status");
@@ -24,7 +24,7 @@ function advanceDelivery(app, order, now) {
   if (age >= 27000) nextStep = 3;
 
   const nextStatus = steps[Math.max(nextStep, steps.indexOf(status))];
-  const courier = order.getString("courier_name") || demoCourier;
+  const courier = order.getString("courier_name") || defaultCourier;
   if (nextStatus === status && courier === order.getString("courier_name"))
     return;
   order.set("status", nextStatus);

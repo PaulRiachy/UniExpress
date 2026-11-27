@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { getLineTotal } from "../../utils/cart.js";
+import { formatProductOptions } from "../../utils/catalog.js";
 import { formatCurrency } from "../../utils/formatters.js";
 import CatalogImage from "../common/CatalogImage";
 import { Action } from "../common/FormScreen";
@@ -18,6 +19,7 @@ const CartItem = ({
 }) => {
   const { colors, styles } = useStyles();
   const isPrintJob = item.type === "printing";
+  const choices = formatProductOptions(item.options);
 
   return (
     <View style={styles.item}>
@@ -35,7 +37,7 @@ const CartItem = ({
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${item.name}`}
+              accessibilityLabel={`Remove ${item.name}${choices ? `, ${choices}` : ""}`}
               hitSlop={6}
               onPress={() => onRemove(item.id)}
               style={({ pressed }) => [
@@ -51,6 +53,7 @@ const CartItem = ({
               />
             </Pressable>
           </View>
+          {!!choices && <Text style={styles.detail}>{choices}</Text>}
           {isPrintJob ? (
             <>
               <Text style={styles.detail}>

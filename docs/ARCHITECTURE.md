@@ -50,7 +50,7 @@ uniexpress/
 ├── .gitignore
 ├── AGENTS.md
 ├── frontend/
-│   ├── App.js
+│   ├── App.jsx
 │   ├── index.js
 │   ├── app.json
 │   ├── package.json
@@ -60,34 +60,34 @@ uniexpress/
 │   ├── assets/                    # Expo icons and images
 │   └── src/
 │   │   ├── navigation/
-│   │   │   ├── RootNavigator.js       # Authenticated vs unauthenticated flow
-│   │   │   ├── AuthNavigator.js       # Welcome, Login, Sign Up
-│   │   │   ├── MainTabNavigator.js    # Home, Cart, Orders, Profile tabs
-│   │   │   ├── HomeStackNavigator.js  # CampusHome, Store, and ProductDetails inside Home
-│   │   │   └── MainStackNavigator.js  # Tabs, Printing, Checkout, Tracking, Wallet, SavedLocations
+│   │   │   ├── RootNavigator.jsx       # Authenticated vs unauthenticated flow
+│   │   │   ├── AuthNavigator.jsx       # Welcome, Login, Sign Up
+│   │   │   ├── MainTabNavigator.jsx    # Home, Cart, Orders, Profile tabs
+│   │   │   ├── HomeStackNavigator.jsx  # CampusHome, Store, and ProductDetails inside Home
+│   │   │   └── MainStackNavigator.jsx  # Tabs, Printing, Checkout, Tracking, Wallet, SavedLocations
 │   │   │
 │   │   ├── screens/
 │   │   │   ├── auth/
-│   │   │   │   ├── WelcomeScreen.js
-│   │   │   │   ├── LoginScreen.js
-│   │   │   │   └── SignUpScreen.js
+│   │   │   │   ├── WelcomeScreen.jsx
+│   │   │   │   ├── LoginScreen.jsx
+│   │   │   │   └── SignUpScreen.jsx
 │   │   │   ├── home/
-│   │   │   │   └── HomeScreen.js
+│   │   │   │   └── HomeScreen.jsx
 │   │   │   ├── store/
-│   │   │   │   ├── StoreScreen.js
-│   │   │   │   └── ProductDetailsScreen.js
+│   │   │   │   ├── StoreScreen.jsx
+│   │   │   │   └── ProductDetailsScreen.jsx
 │   │   │   ├── printing/
-│   │   │   │   └── PrintingScreen.js
+│   │   │   │   └── PrintingScreen.jsx
 │   │   │   ├── checkout/
-│   │   │   │   ├── CartScreen.js
-│   │   │   │   └── CheckoutScreen.js
+│   │   │   │   ├── CartScreen.jsx
+│   │   │   │   └── CheckoutScreen.jsx
 │   │   │   ├── orders/
-│   │   │   │   ├── OrderTrackingScreen.js
-│   │   │   │   └── OrderHistoryScreen.js
+│   │   │   │   ├── OrderTrackingScreen.jsx
+│   │   │   │   └── OrderHistoryScreen.jsx
 │   │   │   └── profile/
-│   │   │       ├── ProfileScreen.js
-│   │   │       ├── SavedLocationsScreen.js
-│   │   │       └── WalletScreen.js
+│   │   │       ├── ProfileScreen.jsx
+│   │   │       ├── SavedLocationsScreen.jsx
+│   │   │       └── WalletScreen.jsx
 │   │   │
 │   │   ├── components/
 │   │   │   ├── common/                # Loading, ErrorMessage, EmptyState, form controls
@@ -97,8 +97,8 @@ uniexpress/
 │   │   │   └── orders/                # OrderCard, StatusTimeline, RatingInput
 │   │   │
 │   │   ├── context/
-│   │   │   ├── AuthContext.js          # Signed-in user/auth readiness; sign-in/out actions
-│   │   │   └── CartContext.js          # One-store, in-memory cart and printing jobs
+│   │   │   ├── AuthContext.jsx          # Signed-in user/auth readiness; sign-in/out actions
+│   │   │   └── CartContext.jsx          # One-store, in-memory cart and printing jobs
 │   │   │
 │   │   ├── hooks/
 │   │   │   ├── useAuth.js              # Thin AuthContext consumer
@@ -182,7 +182,7 @@ uniexpress/
 
 Use **React Navigation** for the auth stack and the authenticated app. The Home tab owns a native stack with `CampusHome`, `Store`, and `ProductDetails`, so the four tabs stay visible while browsing. Switching tabs preserves Home's stack. Tapping Home while it is already selected returns to `CampusHome`. Printing, checkout, tracking, wallet, and saved locations open on the main stack above the tabs. The printing route is also used to edit print jobs from Cart.
 
-The signed-out stack starts at Login. Small links connect Login and Sign Up. The login footer shows PocketBase reachability and supports retry. Home refreshes catalog, wallet and slot data as part of browsing.
+The signed-out stack starts at Login, which shows the UniExpress shopping bag logo and a short introduction above the form. Small links connect Login and Sign Up. The login footer shows PocketBase reachability and supports retry. Home refreshes catalog, wallet and slot data as part of browsing.
 
 The app hides navigator title bars and applies the top safe-area inset once at the root. Nested screens use a shared back control in their stack layout. Screens use content headings for information such as product names, form titles and order status.
 
@@ -226,6 +226,10 @@ Use PocketBase's standard `id`, `created`, and `updated` fields where applicable
 | `ratings` | Base | `order` (unique), `user`, `stars`, `comment` | One rating per delivered order; validate 1–5; owner-only read/create through controlled endpoint or validated rule. |
 
 **Why separate `order_items`:** Order history must retain the original quantity, options and paid price even if the product catalog changes. A printing job shares the same single-store cart and becomes an order item belonging to the Printing Office.
+
+### Product options
+
+Product options are stored in `products.options_json` as `{ id, label, group, price_delta_cents }` entries. Food and drinks require one size. Medium uses the base price, Small subtracts 25 cents, and Large adds 50 cents. Food offers optional sides of chips (50 cents) and side salad (75 cents). The cart groups product lines by product ID and the chosen option IDs. Checkout accepts option IDs and loads their prices and labels from the catalog. It saves `{ id, label }` snapshots in `order_items.selected_options_json` for receipts and history. Reorder resolves those IDs against the current catalog and uses current prices. Older order lines with no saved size use the current default size on reorder.
 
 **Default data:** Preserve at least **4 stores, 25 products, 6 buildings, 5 slots** from the academic brief. Store opening times, product prices/options, and break slots are editable data, not hard-coded screen values. Use a reproducible seed file/import process; don't commit real student records.
 
@@ -297,7 +301,7 @@ Checkout offers campus today and the following six calendar dates with eligible 
 | Printing/checkout preview | `calculations.js` driven by `pricingService.js` | Live estimate only; checkout route recalculates from trusted policy and data. |
 | All final order totals, payment, refund, order status, eligibility | PocketBase secured endpoint/transaction | Never derived exclusively from modifiable mobile data. |
 
-**Business rules from the brief:** one-store cart; out-of-stock items cannot be added; printing pages/copies > 0 and max 200 pages; minimum subtotal $2; $0.50 delivery fee if subtotal < $10 and free at/above $10; closed stores reject orders; class-break slots must not be in the past or too near prep time; wallet balance must cover final total. The original examples use B&W **$0.05/page**, color **$0.25/page** and spiral binding **+$1.50**. Confirm any unspecified duplex, extra-option and staple charges before pricing implementation.
+**Business rules from the brief.** The cart holds one store and requires a $2 minimum subtotal. Delivery costs $0.50 up to and including a $10 subtotal and is free above $10. Products must be in stock. Print pages and copies must be positive, with at most 200 printed pages per order. Stores must be open and class breaks must allow enough preparation time. Wallet payments require sufficient balance for the final total. The demo printing policy charges $0.05 per B&W page, $0.25 per color page and $1.50 for spiral binding. Stapling and duplex carry no surcharge.
 
 ## 7. Example request flows
 
@@ -305,7 +309,7 @@ Checkout offers campus today and the following six calendar dates with eligible 
 
 1. Login form calls `authService.login(email, password)`; service uses the shared PocketBase SDK.
 2. SDK stores current session in memory and `AuthContext` updates; `RootNavigator` switches from auth stack to app tabs.
-3. `HomeScreen` calls `catalogService.getStores()` and `deliveryService.getNextAvailableSlot()`; `walletService.getBalance()` fetches owner-owned data.
+3. `HomeScreen` loads stores with their hours, active delivery slots and the signed-in user's wallet balance through services. Home and checkout share `getDeliveryDates`. Home compares the schedules of currently open stores and shows the earliest eligible break, including its date when it falls after today.
 4. Services return plain record objects/errors to screens; screens render `FlatList` and loading/empty/error states. Logout clears both auth state and in-memory cart.
 
 ### Add product / printing job / checkout
@@ -324,8 +328,8 @@ Checkout offers campus today and the following six calendar dates with eligible 
 
 ## 8. Naming conventions and Codex guardrails
 
-- **JavaScript only:** `.js`/`.jsx` if needed; do not add TypeScript, new libraries or architectural patterns without an explicit decision.
-- **Files/components:** PascalCase React screens/components/navigation/providers (`HomeScreen.js`, `StoreCard.js`, `AuthContext.js`); camelCase functions, hooks, services and utilities (`useCart.js`, `orderService.js`, `formatCurrency`).
+- **JavaScript only.** Use `.jsx` for modules that render JSX and `.js` for plain JavaScript modules, including Expo's `index.js` entry point. Add libraries or architectural patterns only with explicit approval.
+- **Files/components:** PascalCase React screens/components/navigation/providers (`HomeScreen.jsx`, `StoreCard.jsx`, `AuthContext.jsx`); camelCase functions, hooks, services and utilities (`useCart.js`, `orderService.js`, `formatCurrency`).
 - **PocketBase:** lowercase `snake_case` collections and stored fields (`order_items`, `price_cents`); `pb_hooks/*.pb.js` for server scripting; migration files follow PocketBase's generated naming conventions.
 - **Services:** service method names are verbs (`getStores`, `getOrder`, `checkout`, `cancelOrder`); provide a consistent interface and normalized errors. Use the SDK from **only** `frontend/src/services/`.
 - **Navigation:** named routes and matching screen components; keep route names consistent and avoid direct navigation nesting assumptions inside reusable components.

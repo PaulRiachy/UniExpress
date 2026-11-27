@@ -85,7 +85,7 @@ const WalletScreen = () => {
       );
       setBalance(result.balanceCents);
       attempt.current = null;
-      setMessage("Demo funds added.");
+      setMessage("Funds added.");
       refresh();
     } catch (cause) {
       if (cause.status !== 0 && cause.status < 500) attempt.current = null;
@@ -135,7 +135,7 @@ const WalletScreen = () => {
             />
           )}
           <Text style={styles.detail}>
-            Add simulated funds. Demo top-ups can bring your balance up to $100.
+            Top-ups can bring your balance up to $100.
           </Text>
           <DropdownSelect
             label="Top-up amount"
@@ -150,7 +150,7 @@ const WalletScreen = () => {
                 ? "Adding funds…"
                 : attempt.current
                   ? "Retry top-up"
-                  : "Add demo funds"
+                  : "Add funds"
             }
             onPress={addFunds}
             disabled={adding || loading}

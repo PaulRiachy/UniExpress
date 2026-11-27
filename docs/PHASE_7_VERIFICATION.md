@@ -60,15 +60,15 @@ The white modal is titled **Select Department**. Each entire row is tappable, at
 
 ## Source files and latest changes
 
-Phase 7 implementation spans `frontend/App.js`, existing navigators/auth/profile/Home screens, `frontend/src/context/AuthContext.js`, `frontend/src/hooks/useAuth.js`, `frontend/src/services/{authService,deliveryService,serviceRequest}.js`, `frontend/src/utils/validation.js`, shared form/placeholder/select components, theme/faculty constants, the registration migration and integration/error test scripts. Architecture boundaries and existing connection remain intact.
+Phase 7 implementation spans `frontend/App.jsx`, existing navigators/auth/profile/Home screens, `frontend/src/context/AuthContext.jsx`, `frontend/src/hooks/useAuth.js`, `frontend/src/services/{authService,deliveryService,serviceRequest}.js`, `frontend/src/utils/validation.js`, shared form/placeholder/select components, theme/faculty constants, the registration migration and integration/error test scripts. Architecture boundaries and existing connection remain intact.
 
 The latest targeted UI task modified only:
 
 - `frontend/src/constants/theme.js`
-- `frontend/src/components/common/DropdownSelect.js`
-- `frontend/src/components/common/FormScreen.js` (button contrast/pressed styling)
-- `frontend/src/components/common/SingleSelect.js` (selected-label contrast)
-- `frontend/src/navigation/MainTabNavigator.js` (active label/icon contrast)
+- `frontend/src/components/common/DropdownSelect.jsx`
+- `frontend/src/components/common/FormScreen.jsx` (button contrast/pressed styling)
+- `frontend/src/components/common/SingleSelect.jsx` (selected-label contrast)
+- `frontend/src/navigation/MainTabNavigator.jsx` (active label/icon contrast)
 - Documentation: this unified file, `docs/DEVELOPMENT_PLAN.md`, and the Phase 7 checkpoint in `docs/TECH_STACK.md`.
 
 It removed the consolidated `docs/PHASE_7_CORRECTIONS.md` and `docs/PHASE_7_UI_ROUND_2.md`. No dependencies, backend data/schema/rules, services, registration validation, Home test logic or navigation routes were changed by this targeted task. Prior uncommitted work is preserved.

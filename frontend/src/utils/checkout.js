@@ -17,6 +17,7 @@ export function getDeliveryDates(store, slots, now = new Date()) {
   if (!getStoreStatus(store, now).isOpen) return [];
   const campus = getCampusTime(now);
   const today = Date.parse(`${campus.date}T00:00:00Z`);
+  const elapsedMinutes = campus.minutes + now.getMilliseconds() / 60000;
   const preparation = store.preparation_minutes;
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today + index * day);
@@ -29,7 +30,7 @@ export function getDeliveryDates(store, slots, now = new Date()) {
         : slots.filter((slot) => {
             const start = timeInMinutes(slot.start_time);
             const end = timeInMinutes(slot.end_time);
-            const lead = index * 1440 + start - campus.minutes;
+            const lead = index * 1440 + start - elapsedMinutes;
             return (
               slot.is_active &&
               start !== null &&
@@ -49,6 +50,25 @@ export function getDeliveryDates(store, slots, now = new Date()) {
   }).filter((date) => date.slots.length);
 }
 
+export function getNextDeliverySlot(stores, slots, now = new Date()) {
+  let next = null;
+  for (const store of stores) {
+    const [date] = getDeliveryDates(store, slots, now);
+    if (!date) continue;
+    const slot = date.slots.reduce((earliest, slot) =>
+      slot.start_time < earliest.start_time ? slot : earliest
+    );
+    if (
+      !next ||
+      date.date < next.date ||
+      (date.date === next.date && slot.start_time < next.slot.start_time)
+    ) {
+      next = { date: date.date, label: date.label, slot };
+    }
+  }
+  return next;
+}
+
 export function checkoutItems(items) {
   return items.map((item) =>
     item.type === "printing"
@@ -57,9 +77,14 @@ export function checkoutItems(items) {
           type: "product",
           productId: item.productId,
           quantity: item.quantity,
-          options: [],
+          options: item.options?.map((option) => option.id) ?? [],
         }
   );
+}
+
+export function getDeliveryFee(subtotalCents, policy) {
+  if (subtotalCents > policy.free_delivery_threshold_cents) return 0;
+  return policy.delivery_fee_cents;
 }
 
 export function newRequestId() {

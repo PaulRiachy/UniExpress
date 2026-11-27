@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
-import { FlatList, Text, View } from "react-native";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AddedToCartModal from "../../components/cart/AddedToCartModal";
 import CatalogFeedback from "../../components/common/CatalogFeedback";
 import CatalogImage from "../../components/common/CatalogImage";
+import DropdownSelect from "../../components/common/DropdownSelect";
 import { Action } from "../../components/common/FormScreen";
 import OpenClosedBadge from "../../components/stores/OpenClosedBadge";
 import QuantitySelector from "../../components/products/QuantitySelector";
@@ -12,7 +13,12 @@ import { createThemedStyles } from "../../hooks/useThemedStyles";
 import useCart from "../../hooks/useCart";
 import useStoreStatus from "../../hooks/useStoreStatus";
 import { getProductById } from "../../services/catalogService.js";
-import { hasUnconfiguredOptions } from "../../utils/catalog.js";
+import {
+  defaultProductSize,
+  getProductOptions,
+  getProductPrice,
+  resolveProductOptions,
+} from "../../utils/catalog.js";
 import { formatCurrency } from "../../utils/formatters.js";
 
 const ProductDetailsScreen = ({ navigation, route }) => {
@@ -23,6 +29,8 @@ const ProductDetailsScreen = ({ navigation, route }) => {
   const { addProduct } = useCart();
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [sizeId, setSizeId] = useState("");
+  const [extraIds, setExtraIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -36,6 +44,8 @@ const ProductDetailsScreen = ({ navigation, route }) => {
       setError("");
       setProduct(null);
       setQuantity(1);
+      setSizeId("");
+      setExtraIds([]);
       setCartError("");
       setAddedItem(null);
       getProductById(productId)
@@ -55,15 +65,23 @@ const ProductDetailsScreen = ({ navigation, route }) => {
   );
   const store = product?.expand?.store;
   const status = statusFor(store);
-  const unconfiguredOptions =
-    product && hasUnconfiguredOptions(product.options_json);
-  const priceAvailable =
-    Number.isSafeInteger(product?.price_cents) && product.price_cents >= 0;
-  const unavailable =
-    !product?.in_stock ||
-    !status.isOpen ||
-    unconfiguredOptions ||
-    !priceAvailable;
+  const options = getProductOptions(product?.options_json);
+  const sizes = options?.filter((option) => option.group === "size") ?? [];
+  const extras = options?.filter((option) => option.group === "extra") ?? [];
+  const size =
+    sizes.find((option) => option.id === sizeId) ?? defaultProductSize(options);
+  const optionIds = size
+    ? [
+        size.id,
+        ...extras
+          .filter((option) => extraIds.includes(option.id))
+          .map((option) => option.id),
+      ]
+    : [];
+  const selectedOptions = resolveProductOptions(options, optionIds);
+  const price = getProductPrice(product, selectedOptions);
+  const priceAvailable = price !== null;
+  const unavailable = !product?.in_stock || !status.isOpen || !priceAvailable;
   const retry = () => setAttempt((value) => value + 1);
 
   const handleAddToCart = async () => {
@@ -74,9 +92,13 @@ const ProductDetailsScreen = ({ navigation, route }) => {
       const currentProduct = await getProductById(productId);
       if (!navigation.isFocused()) return;
       setProduct(currentProduct);
-      const added = await addProduct(currentProduct, quantity);
+      const added = await addProduct(currentProduct, quantity, optionIds);
       if (added && navigation.isFocused()) {
-        setAddedItem({ name: currentProduct.name, quantity });
+        const choices = resolveProductOptions(
+          getProductOptions(currentProduct.options_json),
+          optionIds
+        );
+        setAddedItem({ name: currentProduct.name, quantity, options: choices });
       }
     } catch (error) {
       if (navigation.isFocused()) {
@@ -90,6 +112,21 @@ const ProductDetailsScreen = ({ navigation, route }) => {
   const handleGoToCart = () => {
     setAddedItem(null);
     navigation.navigate("Cart");
+  };
+
+  const toggleExtra = (id) => {
+    setExtraIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((extraId) => extraId !== id)
+        : [...previous, id]
+    );
+  };
+
+  const optionLabel = (option) => {
+    const adjustment = option.price_delta_cents;
+    if (!adjustment) return option.label;
+    const sign = adjustment < 0 ? "−" : "+";
+    return `${option.label} (${sign}${formatCurrency(Math.abs(adjustment))})`;
   };
 
   const details = product ? (
@@ -126,12 +163,51 @@ const ProductDetailsScreen = ({ navigation, route }) => {
           <Text style={styles.description}>{product.description}</Text>
         </View>
       )}
+      {sizes.length > 0 && (
+        <DropdownSelect
+          label="Size"
+          value={size?.id}
+          options={sizes.map((option) => ({
+            value: option.id,
+            label: optionLabel(option),
+          }))}
+          onChange={setSizeId}
+          disabled={adding || !product.in_stock}
+        />
+      )}
+      {extras.length > 0 && (
+        <View style={styles.extras}>
+          <Text style={styles.label}>Extras</Text>
+          <FlatList
+            horizontal
+            data={extras}
+            keyExtractor={(option) => option.id}
+            contentContainerStyle={styles.extraChoices}
+            renderItem={({ item: option }) => {
+              const checked = extraIds.includes(option.id);
+              const disabled = adding || !product.in_stock;
+              return (
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked, disabled }}
+                  disabled={disabled}
+                  onPress={() => toggleExtra(option.id)}
+                  style={[styles.extraChoice, checked && styles.extraSelected]}
+                >
+                  <Text style={styles.detailLabel}>
+                    {checked ? "✓ " : ""}
+                    {optionLabel(option)}
+                  </Text>
+                </Pressable>
+              );
+            }}
+          />
+        </View>
+      )}
       <View style={styles.purchaseRow}>
         <View style={styles.purchaseGroup}>
           <Text style={styles.detailLabel}>Price per item</Text>
-          <Text style={styles.price}>
-            {formatCurrency(product.price_cents)}
-          </Text>
+          <Text style={styles.price}>{formatCurrency(price)}</Text>
         </View>
         <View style={styles.purchaseGroup}>
           <Text style={styles.detailLabel}>Quantity</Text>
@@ -139,21 +215,14 @@ const ProductDetailsScreen = ({ navigation, route }) => {
             compact
             value={quantity}
             onChange={setQuantity}
-            disabled={
-              adding ||
-              !product.in_stock ||
-              unconfiguredOptions ||
-              !priceAvailable
-            }
+            disabled={adding || !product.in_stock || !priceAvailable}
           />
         </View>
       </View>
       <View style={styles.estimate}>
         <Text style={styles.detailLabel}>Estimated item total</Text>
         <Text style={styles.estimateAmount}>
-          {unconfiguredOptions || !priceAvailable
-            ? "Unavailable"
-            : formatCurrency(product.price_cents * quantity)}
+          {!priceAvailable ? "Unavailable" : formatCurrency(price * quantity)}
         </Text>
       </View>
       <Action
@@ -172,7 +241,7 @@ const ProductDetailsScreen = ({ navigation, route }) => {
           {cartError}
         </Text>
       )}
-      {unconfiguredOptions && (
+      {!options && (
         <Text style={styles.description}>
           This product can be ordered once its options are available.
         </Text>
@@ -188,10 +257,8 @@ const ProductDetailsScreen = ({ navigation, route }) => {
   );
   return (
     <>
-      <FlatList
+      <ScrollView
         style={styles.screen}
-        data={[]}
-        renderItem={() => null}
         contentContainerStyle={[
           styles.content,
           {
@@ -200,8 +267,9 @@ const ProductDetailsScreen = ({ navigation, route }) => {
             paddingBottom: 24 + insets.bottom,
           },
         ]}
-        ListHeaderComponent={details}
-      />
+      >
+        {details}
+      </ScrollView>
       <AddedToCartModal
         item={addedItem}
         continueTitle="Continue shopping"
@@ -215,6 +283,17 @@ const ProductDetailsScreen = ({ navigation, route }) => {
 export default ProductDetailsScreen;
 
 const useStyles = createThemedStyles((colors) => ({
+  extras: { gap: 8 },
+  extraChoices: { gap: 8 },
+  extraChoice: {
+    minHeight: 42,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+  },
+  extraSelected: { borderColor: colors.primary, backgroundColor: colors.pale },
   screen: {
     flex: 1,
     backgroundColor: colors.background,

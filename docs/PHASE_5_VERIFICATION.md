@@ -9,8 +9,8 @@ Date: 2026-11-08. Client integration and PC connectivity checks passed. Phone ch
 ## Implementation and affected files
 
 - Created `frontend/src/services/pocketbase.js`: single official SDK client, URL from direct `process.env.EXPO_PUBLIC_POCKETBASE_URL` access, memory-only BaseAuthStore, and `checkPocketBaseHealth`. Missing/invalid URLs return a configuration message rather than falling back to localhost. HTTP(S) URLs with embedded credentials, query strings or fragments are rejected. Checks cancel on caller abort and time out after eight seconds; timers and listeners are cleaned up. Current `status: 200` and the local backend's `code: 200` health responses are accepted.
-- Modified `frontend/src/screens/home/HomeScreen.js`: automatic health check, readable connection status and manual retry. Cleanup aborts the request and suppresses state updates after unmount. Only the service function is imported, never the SDK or client instance.
-- Modified `frontend/src/components/common/PlaceholderScreen.js`: optional header content and disabled-action support for the indicator; generic placeholder wording replaces the Phase 4 label.
+- Modified `frontend/src/screens/home/HomeScreen.jsx`: automatic health check, readable connection status and manual retry. Cleanup aborts the request and suppresses state updates after unmount. Only the service function is imported, never the SDK or client instance.
+- Modified `frontend/src/components/common/PlaceholderScreen.jsx`: optional header content and disabled-action support for the indicator; generic placeholder wording replaces the Phase 4 label.
 - Corrected existing `.env.example`: empty public URL placeholder with separate LAN setup comments. `.env.local` was preserved.
 - Updated `docs/TECH_STACK.md`, `docs/DEVELOPMENT_PLAN.md` and the historical `docs/PHASE_4_VERIFICATION.md` to point to this Phase 5 checkpoint.
 - Created this report, `docs/PHASE_5_VERIFICATION.md`.

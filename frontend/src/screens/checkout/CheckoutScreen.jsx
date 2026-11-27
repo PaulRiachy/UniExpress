@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
-import { Keyboard, Text, View } from "react-native";
+import { FlatList, Keyboard, Text, View } from "react-native";
 
 import FormScreen, { Action } from "../../components/common/FormScreen";
 import { createThemedStyles } from "../../hooks/useThemedStyles";
@@ -15,10 +15,15 @@ import { checkout } from "../../services/orderService";
 import { getPricingPolicy } from "../../services/pricingService";
 import { getBalance } from "../../services/walletService";
 import { getStoreStatus } from "../../utils/campusTime";
-import { checkoutItems, getDeliveryDates } from "../../utils/checkout";
+import { formatProductOptions } from "../../utils/catalog";
+import {
+  checkoutItems,
+  getDeliveryDates,
+  getDeliveryFee,
+} from "../../utils/checkout";
 import { formatCurrency } from "../../utils/formatters";
 
-const payments = { Wallet: "wallet", "Simulated cash": "cash" };
+const payments = { Wallet: "wallet", Cash: "cash" };
 const emptySavedLocations = { records: [], error: "" };
 const fields = [
   { key: "building", label: "Building", dropdown: true },
@@ -49,7 +54,7 @@ const CheckoutScreen = ({ navigation }) => {
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
   const [now, setNow] = useState(() => new Date());
-  const [values, setValues] = useState({ room: "", payment: "Simulated cash" });
+  const [values, setValues] = useState({ room: "", payment: "Cash" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [retryInput, setRetryInput] = useState(null);
@@ -146,10 +151,7 @@ const CheckoutScreen = ({ navigation }) => {
       location.building === values.building &&
       location.room === values.room
   );
-  const fee =
-    data && subtotalCents < data.policy.free_delivery_threshold_cents
-      ? data.policy.delivery_fee_cents
-      : 0;
+  const fee = data ? getDeliveryFee(subtotalCents, data.policy) : 0;
   const estimate = subtotalCents + fee;
   const underMinimum = data && subtotalCents < data.policy.minimum_order_cents;
   const storeStatus = data && getStoreStatus(data.store, now);
@@ -278,6 +280,23 @@ const CheckoutScreen = ({ navigation }) => {
       {data && (
         <View style={styles.summary}>
           <Text style={styles.store}>{data.store.name}</Text>
+          <FlatList
+            data={items}
+            keyExtractor={(item) => item.id}
+            scrollEnabled={false}
+            contentContainerStyle={styles.items}
+            renderItem={({ item }) => {
+              const choices = formatProductOptions(item.options);
+              return (
+                <View>
+                  <Text style={styles.itemName}>
+                    {item.quantity} × {item.name}
+                  </Text>
+                  {!!choices && <Text style={styles.detail}>{choices}</Text>}
+                </View>
+              );
+            }}
+          />
           <Text style={styles.detail}>
             Subtotal {formatCurrency(subtotalCents)}
           </Text>
@@ -353,6 +372,8 @@ const useStyles = createThemedStyles((colors) => ({
     gap: 6,
   },
   store: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  items: { gap: 6, marginVertical: 6 },
+  itemName: { color: colors.text, fontWeight: "600" },
   detail: { color: colors.muted, lineHeight: 20 },
   total: { color: colors.primary, fontSize: 20, fontWeight: "700" },
   error: { color: colors.error, lineHeight: 20 },

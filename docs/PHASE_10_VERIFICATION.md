@@ -6,8 +6,8 @@ Implemented 2026-11-26. **Disposable PocketBase tests and Android and iOS export
 
 - Open **Cart → Checkout** to select a seeded building, enter a room number, and choose a delivery date and class break in Beirut time. Checkout offers campus today and the next six calendar dates with eligible breaks. The class-break picker disables times that have passed, fall outside the store's hours or leave too little preparation time.
 - **Saved location (optional)** appears above Building when the account has a usable saved location. Choosing one fills Building and Room number. Editing either field clears the saved selection and keeps the entered address. Locations in inactive buildings are omitted. If saved locations fail to load, checkout still accepts manual entry. The order records the chosen building and room.
-- Checkout shows the subtotal, delivery fee and total as estimates. Under the seeded policy the minimum subtotal is $2.00, delivery costs $0.50 below $10.00, and delivery is free at $10.00 or above.
-- Checkout starts with **Simulated cash** selected. Choose **Wallet** to use demo funds. Checkout can open the wallet and reloads the balance on return. An insufficient balance leaves the cart available for a top-up or a payment-method change.
+- Checkout shows the subtotal, delivery fee and total as estimates. Under the seeded policy the minimum subtotal is $2.00, delivery costs $0.50 up to and including $10.00, and delivery is free above $10.00.
+- Checkout starts with **Cash** selected. Choose **Wallet** to pay from the wallet balance. Checkout can open the wallet and reloads the balance on return. An insufficient balance leaves the cart available for a top-up or a payment-method change.
 - After PocketBase accepts the order, the cart empties and **Order placed** shows the confirmed total, payment method, room, delivery window and server status. **Cancel order** is available while the stored status is **Received**. A confirmed wallet cancellation adds one refund to the wallet ledger.
 - Open **Profile → Wallet** to check the balance and the latest 20 entries. Payments show the store name, such as **Bookstore & Stationery delivery**, when the linked store is available. Demo top-ups are $5.00, $10.00 or $20.00 and can bring the balance up to $100.00.
 
@@ -25,10 +25,10 @@ The server stores the selected break start as a UTC timestamp alongside the Beir
 | --- | --- |
 | `backend/pb_hooks/` | Register and implement checkout, cancellation and top-up, with request validation, campus scheduling and transaction helpers. |
 | `backend/pb_migrations/1794873600_phase10_request_ids.js` | Add hidden request fields and partial unique indexes while preserving existing orders and ledger rows. |
-| `frontend/src/screens/checkout/`, `frontend/src/screens/orders/OrderTrackingScreen.js` | Enable checkout and show the saved order, payment and received-state cancellation. |
-| `frontend/src/screens/profile/WalletScreen.js`, `ProfileScreen.js` | Open the live wallet, add demo funds and show recent ledger entries. |
-| `frontend/src/components/common/DropdownSelect.js`, `FormScreen.js` | Reuse existing form controls for checkout, disabled breaks and saved locations. Saved location options use record IDs and readable labels. |
-| `frontend/src/context/CartContext.js`, `frontend/src/utils/checkout.js` | Keep safe request IDs with the in-memory cart and derive eligible dates, breaks and checkout payloads. |
+| `frontend/src/screens/checkout/`, `frontend/src/screens/orders/OrderTrackingScreen.jsx` | Enable checkout and show the saved order, payment and received-state cancellation. |
+| `frontend/src/screens/profile/WalletScreen.jsx`, `ProfileScreen.jsx` | Open the live wallet, add demo funds and show recent ledger entries. |
+| `frontend/src/components/common/DropdownSelect.jsx`, `FormScreen.jsx` | Reuse existing form controls for checkout, disabled breaks and saved locations. Saved location options use record IDs and readable labels. |
+| `frontend/src/context/CartContext.jsx`, `frontend/src/utils/checkout.js` | Keep safe request IDs with the in-memory cart and derive eligible dates, breaks and checkout payloads. |
 | `frontend/src/services/` | Add the order service and extend pricing, wallet and error handling through the existing PocketBase client. Checkout reuses the existing delivery service. |
 | `backend/tests/verify-phase10.cjs` | Exercise pinned PocketBase against an isolated database, using disposable accounts and test-only fixtures. |
 | `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PLAN.md`, `docs/pocketbase-setup.md`, `backend/README.md` | Record the trust boundaries, implementation checkpoint and updated server commands. |

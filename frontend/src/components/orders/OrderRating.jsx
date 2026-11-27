@@ -1,30 +1,28 @@
 import { useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 
-import DropdownSelect from "../common/DropdownSelect";
 import { Action } from "../common/FormScreen";
 import { createThemedStyles } from "../../hooks/useThemedStyles";
 import { rateOrder } from "../../services/orderService";
 
-const choices = ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"];
+const choices = [1, 2, 3, 4, 5];
 
 const OrderRating = ({ orderId, rating, onSaved }) => {
-  const { styles } = useStyles();
-  const [choice, setChoice] = useState("");
+  const { colors, styles } = useStyles();
+  const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
 
   const submit = async () => {
-    if (!choice || inFlight.current) return;
+    if (!stars || inFlight.current) return;
     inFlight.current = true;
     setSaving(true);
     setError("");
     try {
-      onSaved(
-        await rateOrder(orderId, choices.indexOf(choice) + 1, comment.trim())
-      );
+      onSaved(await rateOrder(orderId, stars, comment.trim()));
     } catch (cause) {
       setError(cause.message);
     } finally {
@@ -52,12 +50,32 @@ const OrderRating = ({ orderId, rating, onSaved }) => {
       <Text accessibilityRole="header" style={styles.title}>
         Rate this delivery
       </Text>
-      <DropdownSelect
-        label="Stars"
-        options={choices}
-        value={choice}
-        onChange={setChoice}
-        disabled={saving}
+      <FlatList
+        horizontal
+        data={choices}
+        keyExtractor={(item) => String(item)}
+        keyboardShouldPersistTaps="handled"
+        showsHorizontalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityLabel={item === 1 ? "1 star" : `${item} stars`}
+            accessibilityState={{ checked: stars === item, disabled: saving }}
+            disabled={saving}
+            onPress={() => setStars(item)}
+            style={({ pressed }) => [
+              styles.star,
+              pressed && styles.starPressed,
+            ]}
+          >
+            <Ionicons
+              name={item <= stars ? "star" : "star-outline"}
+              color={item <= stars ? colors.primary : colors.muted}
+              size={28}
+              accessible={false}
+            />
+          </Pressable>
+        )}
       />
       <Text style={styles.detail}>Comment (optional)</Text>
       <TextInput
@@ -76,7 +94,7 @@ const OrderRating = ({ orderId, rating, onSaved }) => {
       )}
       <Action
         title={saving ? "Saving…" : "Submit rating"}
-        disabled={saving || !choice}
+        disabled={saving || !stars}
         onPress={submit}
       />
     </View>
@@ -97,6 +115,16 @@ const useStyles = createThemedStyles((colors) => ({
     color: colors.text,
     fontSize: 16,
     fontWeight: "700",
+  },
+  star: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
+  starPressed: {
+    backgroundColor: colors.pale,
   },
   score: {
     color: colors.primary,

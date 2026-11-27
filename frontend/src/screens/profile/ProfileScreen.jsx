@@ -89,7 +89,7 @@ const ProfileScreen = ({ navigation }) => {
         onPress={() => navigation.navigate("Wallet")}
       />
       <Action
-        variant="text"
+        variant="destructive"
         title="Log Out"
         disabled={auth.loading}
         onPress={auth.logout}

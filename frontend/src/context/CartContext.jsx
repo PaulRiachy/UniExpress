@@ -79,8 +79,8 @@ export const CartProvider = ({ children }) => {
     return true;
   };
 
-  const addProduct = (product, quantity) =>
-    addItems([makeProductItem(product, quantity)]);
+  const addProduct = (product, quantity, options) =>
+    addItems([makeProductItem(product, quantity, new Date(), options)]);
 
   const savePrintJob = (store, estimate, cartItemId) => {
     const id = cartItemId || `print-${++lastPrintId.current}`;
@@ -125,9 +125,15 @@ export const CartProvider = ({ children }) => {
     }
 
     const product = await getProductById(item.productId);
-    const updated = makeProductItem(product, quantity);
+    const updated = makeProductItem(
+      product,
+      quantity,
+      new Date(),
+      item.options?.map((option) => option.id)
+    );
     if (
       updated.storeId !== item.storeId ||
+      updated.id !== item.id ||
       !currentItems.current.includes(item)
     ) {
       throw new Error(

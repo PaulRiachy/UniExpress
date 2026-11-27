@@ -75,7 +75,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 **Main tasks**
 
 1. For a brand-new repository, initialize Expo in `frontend/` using the compatible **JavaScript `blank`** template (see commands in §3). Use `--no-agents-md` if supported so Expo does not generate a competing `AGENTS.md`.
-2. Confirm `App.js`, `app.json`, `package.json`, and the lockfile are present. Set the display name to **UniExpress**.
+2. Rename the Expo template's root component to `App.jsx`. Confirm `app.json`, `package.json`, and the lockfile are present. Set the display name to **UniExpress**.
 3. Start Metro with `npx expo start`; open the app in Expo Go on the phone.
 4. Run `npx expo install --check` and `npx expo-doctor@latest`; address relevant compatibility problems before adding features.
 5. Preserve a minimal working app; no backend or full screen generation yet.
@@ -86,7 +86,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 - [ ] `npx expo start` starts without a blocking error.
 - [ ] Expo Go loads a simple UniExpress screen on the test phone.
-- [ ] Editing `App.js` refreshes the phone.
+- [ ] Editing `App.jsx` refreshes the phone.
 - [ ] No TypeScript or Expo Router has been introduced.
 - [ ] Required docs and ignore rules are in place before the first source-code commit.
 
@@ -100,7 +100,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 1. Install React Navigation core, native stack, bottom tabs, and Expo-compatible native prerequisites.
 2. Add `frontend/src/navigation/` and small placeholder screens under `frontend/src/screens/` **as needed**, following `docs/ARCHITECTURE.md`.
-3. Configure `App.js`, `RootNavigator.js`, `AuthNavigator.js`, `MainTabNavigator.js`, and `MainStackNavigator.js` without introducing Expo Router.
+3. Configure `App.jsx`, `RootNavigator.jsx`, `AuthNavigator.jsx`, `MainTabNavigator.jsx`, and `MainStackNavigator.jsx` without introducing Expo Router.
 4. Make navigation between Welcome/Login/Sign Up and main Home/Cart/Orders/Profile tabs work with provisional UI; add detail navigation paths for Store, Product, Printing, Checkout, Tracking, and Wallet.
 5. Introduce only minimal reusable common UI components and safe-area handling.
 
@@ -178,7 +178,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 **Main tasks**
 
-1. Implement `authService.js`, `AuthContext.js`, and the Welcome/Login/Sign Up screens.
+1. Implement `authService.js`, `AuthContext.jsx`, and the Welcome/Login/Sign Up screens.
 2. Validate `@ua.edu.lb` email, university ID format, password length, required name/faculty/phone fields, and readable error messages. Enforce identity-critical checks **in PocketBase hooks/rules**, not just in forms. Finalize the university ID format and demo email-verification policy.
 3. Implement owner-only profile read/edit and `saved_locations` list/create/edit/delete through service modules.
 4. Keep auth state in memory initially. Add `expo-secure-store` **only if persistent authentication is explicitly selected**, and only for the PocketBase auth token—not app data.
@@ -210,7 +210,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 **Main tasks**
 
-1. Implement `catalogService.js`, `HomeScreen.js`, `StoreScreen.js`, and `ProductDetailsScreen.js` using the planned reusable components.
+1. Implement `catalogService.js`, `HomeScreen.jsx`, `StoreScreen.jsx`, and `ProductDetailsScreen.jsx` using the planned reusable components.
 2. Show store name/logo/category/preparation time and **open/closed status** computed from stored hours and current campus-local time. Closed stores must be visibly unavailable for ordering.
 3. Add store search and category filter; show product categories, images, prices, sizes/extras, quantity, and out-of-stock indicators.
 4. Use **`FlatList`** for store/product lists; include loading, empty, error, and retry states.
@@ -222,7 +222,7 @@ This plan follows the original _CampusGo – Antonine Campus Delivery Applicatio
 
 - [x] Services return all four stores/25 products; combined search/filter logic passes automated checks. Visual phone check pending.
 - [x] Closed-store calculation and out-of-stock visibility pass automated checks; UI indicators implemented. Phone check pending.
-- [ ] Product options and quantity controls confirmed on device. Current empty options and quantity limits pass logic checks; populated options need a defined contract.
+- [ ] Product options and quantity controls confirmed on device. Food and drink sizes, food extras and cart variant rules pass automated checks. See the [product options contract](ARCHITECTURE.md#product-options).
 - [x] Backend changes are returned on fresh service calls; screens refetch on focus and refresh. Phone refresh check pending.
 - [x] Catalog/chip/grouped-product views use `FlatList`; network failure/recovery and health checks pass service tests. Phone error/retry check pending.
 
@@ -248,9 +248,9 @@ The printing form reads the active PocketBase pricing policy. Its integer-cent e
 
 **Main tasks**
 
-1. Implement `CartContext.js`, `useCart.js`, `CartScreen.js`, reusable cart row/total components, and cart badge.
+1. Implement `CartContext.jsx`, `useCart.js`, `CartScreen.jsx`, reusable cart row/total components, and cart badge.
 2. Keep cart **in memory**. Enforce the **one-store-only** rule: ask for confirmation before replacing existing store items; block out-of-stock products.
-3. Implement `PrintingScreen.js`: simulated **document name** (no upload), page count, copies, B&W/color, single/double-sided, and none/staple/spiral binding.
+3. Implement `PrintingScreen.jsx`: simulated **document name** (no upload), page count, copies, B&W/color, single/double-sided, and none/staple/spiral binding.
 4. Validate pages and copies above zero and **maximum 200 pages per order**; calculate and update a **display-only** print estimate from the current price policy. A print job belongs to the Printing Office cart.
 5. Implement quantity changes, removal, subtotal estimate, and correct clearing behavior after logout/confirmed order.
 
@@ -274,7 +274,7 @@ The printing form reads the active PocketBase pricing policy. Its integer-cent e
 
 **Main tasks**
 
-1. Build `CheckoutScreen.js`, `deliveryService.js`, `pricingService.js`, `orderService.js`, `walletService.js`, and `WalletScreen.js`.
+1. Build `CheckoutScreen.jsx`, `deliveryService.js`, `pricingService.js`, `orderService.js`, `walletService.js`, and `WalletScreen.jsx`.
 2. Let users choose a seeded building and required room number manually or fill both from a saved location. Require a valid **future class-break slot** and **wallet** or **simulated cash**. Disable slots already passed or too close to the store's preparation time.
 3. Show a checkout estimate but send only cart item IDs/options or print specifications, location, slot/date, payment method, and a unique request identifier to PocketBase—**never trust client-supplied prices or user IDs**.
 4. Implement a small authenticated `backend/pb_hooks/checkout.pb.js` route to recalculate prices and validate stock, one-store rule, printing limits, store opening hours, preparation lead time, slot, minimum subtotal, fee, and wallet sufficiency. Create the order/items and wallet deduction/transaction **atomically**, with duplicate-submission protection.
@@ -304,10 +304,10 @@ The printing form reads the active PocketBase pricing policy. Its integer-cent e
 
 **Main tasks**
 
-1. Implement `OrderTrackingScreen.js` with the timeline **Received → Preparing → On the way → Delivered**, courier name, destination, and estimated time.
+1. Implement `OrderTrackingScreen.jsx` with the timeline **Received → Preparing → On the way → Delivered**, courier name, destination, and estimated time.
 2. Demonstrate timer-driven visual progress with `useEffect` **and cleanup**; distinguish local visual simulation from persisted server status. If the order must persist as `delivered` for ratings/history, add a minimal **server-authorized demo status progression** mechanism; the UI timer itself must not grant privileges.
 3. Implement an owner-checked rating route for **1–5 stars plus comment**, enabled only for orders whose **server status is delivered**.
-4. Implement `OrderHistoryScreen.js`: `FlatList` of orders with date/store/total/status, filters, order details, and reorder.
+4. Implement `OrderHistoryScreen.jsx`: `FlatList` of orders with date/store/total/status, filters, order details, and reorder.
 5. Reorder copies item specifications into the current one-store cart only after checking current availability/options; **recalculate current prices**, never reuse historical totals.
 6. Ensure cancellation and delivered status stay consistent across refresh, history, tracking, and wallet transactions.
 
@@ -328,6 +328,12 @@ The printing form reads the active PocketBase pricing policy. Its integer-cent e
 ### Phase 12 — Test, refine the UI, and prepare the final demonstration
 
 **Objective:** Produce a stable, understandable coursework submission.
+
+**Course alignment (2026-11-26).** The [React Native style guide](../REACT_NATIVE_STYLE_GUIDE.md#lecture-examples-used-in-uniexpress) maps the six lecture projects to the app code and records the extensions needed for UniExpress. Product Details uses `ScrollView` for its fixed sections, Home and Orders use the lecture's explicit `RefreshControl`, and Orders passes each row to an `OrderCard`.
+
+Android, iOS and web exports passed. All six `backend/tests/verify-*.cjs` scripts passed. A mocked comparison against the previous screen implementations checked the rendered content, refresh state, store and order navigation, reorder and Add to Cart in both themes. The Expo Go walkthrough below remains pending.
+
+The 40 frontend files containing JSX now use `.jsx`. The Expo entry point and plain JavaScript modules use `.js`. Import resolution, source checks, all six verification scripts, and Android, iOS and web exports passed after the rename.
 
 **Main tasks**
 

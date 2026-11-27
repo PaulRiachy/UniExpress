@@ -47,7 +47,72 @@ export function groupProducts(products, categories) {
   );
 }
 
-export function hasUnconfiguredOptions(options) {
-  // Phase 6 defines only [] (no sizes/extras). Never guess prices or JSON contracts.
-  return options != null && !(Array.isArray(options) && options.length === 0);
+export function getProductOptions(value) {
+  const options = value ?? [];
+  if (!Array.isArray(options)) return null;
+  const ids = new Set();
+  for (const option of options) {
+    if (
+      typeof option?.id !== "string" ||
+      !/^[a-z0-9-]{1,32}$/.test(option.id) ||
+      ids.has(option.id) ||
+      typeof option.label !== "string" ||
+      !option.label.trim() ||
+      !["size", "extra"].includes(option.group) ||
+      !Number.isSafeInteger(option.price_delta_cents)
+    )
+      return null;
+    ids.add(option.id);
+  }
+  return options.length && !options.some((option) => option.group === "size")
+    ? null
+    : options;
+}
+
+export function defaultProductSize(options) {
+  return (
+    options?.find(
+      (option) => option.group === "size" && option.id === "medium"
+    ) ?? options?.find((option) => option.group === "size")
+  );
+}
+
+export function resolveProductOptions(options, ids = []) {
+  if (!options || !Array.isArray(ids) || new Set(ids).size !== ids.length)
+    return null;
+  const selected = ids.length
+    ? options.filter((option) => ids.includes(option.id))
+    : [];
+  if (selected.length !== ids.length) return null;
+  const size = defaultProductSize(options);
+  if (!ids.length) return size ? [size] : [];
+  const selectedSizes = selected.filter((option) => option.group === "size");
+  if (selectedSizes.length !== 1) return null;
+  return [
+    ...selectedSizes,
+    ...selected.filter((option) => option.group === "extra"),
+  ];
+}
+
+export function getProductPrice(product, options) {
+  if (
+    !options ||
+    !Number.isSafeInteger(product?.price_cents) ||
+    product.price_cents < 0
+  )
+    return null;
+  const price = options.reduce(
+    (cents, option) => cents + option.price_delta_cents,
+    product.price_cents
+  );
+  return Number.isSafeInteger(price) && price >= 0 ? price : null;
+}
+
+export function formatProductOptions(options) {
+  return Array.isArray(options)
+    ? options
+        .map((option) => option?.label)
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 }

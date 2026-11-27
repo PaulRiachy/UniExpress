@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import FormScreen, {
   Action,
   FormLink,
@@ -23,7 +24,7 @@ const connectionLabels = {
 
 const LoginScreen = ({ navigation, route }) => {
   const auth = useAuth();
-  const { styles } = useStyles();
+  const { colors, styles } = useStyles();
   const [values, setValues] = useState({ email: "", password: "" });
   const [connection, setConnection] = useState("checking");
   const [connectionAttempt, setConnectionAttempt] = useState(0);
@@ -62,6 +63,26 @@ const LoginScreen = ({ navigation, route }) => {
       centerContent
       fieldErrors={auth.fieldErrors}
       title="Login"
+      headerContent={
+        <View style={styles.welcome}>
+          <View style={styles.logo}>
+            <Ionicons
+              name="bag-handle-outline"
+              size={29}
+              color={colors.onPrimary}
+              accessible={false}
+            />
+          </View>
+          <Text style={styles.brand}>UniExpress</Text>
+          <Text style={styles.intro}>
+            Order from campus stores and get delivery to your classroom during a
+            break.
+          </Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            Login
+          </Text>
+        </View>
+      }
       fields={loginFields}
       values={values}
       onChange={handleChange}
@@ -102,6 +123,29 @@ const LoginScreen = ({ navigation, route }) => {
 export default LoginScreen;
 
 const useStyles = createThemedStyles((colors) => ({
+  welcome: { alignItems: "center", gap: 8 },
+  logo: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: colors.primaryFill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brand: { fontSize: 24, fontWeight: "800", color: colors.primary },
+  intro: {
+    maxWidth: 300,
+    color: colors.muted,
+    textAlign: "center",
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  title: {
+    color: colors.primary,
+    fontSize: 28,
+    fontWeight: "700",
+    marginTop: 4,
+  },
   connectionButton: {
     alignSelf: "center",
     justifyContent: "center",

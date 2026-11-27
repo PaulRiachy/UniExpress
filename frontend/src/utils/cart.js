@@ -1,23 +1,37 @@
-import { MAX_PRODUCT_QUANTITY, hasUnconfiguredOptions } from "./catalog.js";
+import {
+  MAX_PRODUCT_QUANTITY,
+  getProductOptions,
+  getProductPrice,
+  resolveProductOptions,
+} from "./catalog.js";
 import { getStoreStatus } from "./campusTime.js";
 import { MAX_PRINT_PAGES } from "./calculations.js";
 
-export function makeProductItem(product, quantity, now) {
+export function makeProductItem(product, quantity, now, optionIds = []) {
   const store = product?.expand?.store;
   if (!product?.is_active || !product.in_stock) {
     throw new Error("This product is out of stock or unavailable.");
   }
   if (!getStoreStatus(store, now).isOpen)
     throw new Error("This store is closed.");
-  if (hasUnconfiguredOptions(product.options_json)) {
+  const options = resolveProductOptions(
+    getProductOptions(product.options_json),
+    optionIds
+  );
+  if (!options) {
     throw new Error("Product options are unavailable.");
   }
-  if (!Number.isSafeInteger(product.price_cents) || product.price_cents < 0) {
+  const unitPriceCents = getProductPrice(product, options);
+  if (unitPriceCents === null) {
     throw new Error("The product price is unavailable.");
   }
   validateQuantity(quantity);
+  const variant = options
+    .map((option) => option.id)
+    .sort()
+    .join("+");
   return {
-    id: `product-${product.id}`,
+    id: `product-${product.id}${variant ? `-${variant}` : ""}`,
     type: "product",
     storeId: store.id,
     storeName: store.name,
@@ -25,7 +39,8 @@ export function makeProductItem(product, quantity, now) {
     name: product.name,
     image: product.image,
     quantity,
-    unitPriceCents: product.price_cents,
+    unitPriceCents,
+    options,
   };
 }
 
