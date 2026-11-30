@@ -8,7 +8,7 @@ Use PowerShell and open the project folder that contains `frontend/` and `backen
 
 - Install Node.js 24 with npm.
 - Install Expo Go for SDK 58 on your phone. [Expo Go installation](https://expo.dev/go)
-- Extract the project's pinned Windows PocketBase **0.41.1** executable to `backend/pocketbase.exe`. [PocketBase downloads](https://pocketbase.io/docs/)
+- The pinned Windows PocketBase **0.41.1** executable is included at `backend/pocketbase.exe`.
 
 ### 1. Start PocketBase
 
@@ -23,7 +23,7 @@ $lanIp = Read-Host 'Enter the PC Wi-Fi IPv4 address'
 .\pocketbase.exe serve --dir=./pb_data --migrationsDir=./pb_migrations --hooksDir=./pb_hooks --automigrate=false --http="${lanIp}:8090"
 ```
 
-Leave this terminal running. On the phone, open the same address with `/api/health` appended, for example `http://192.168.1.10:8090/api/health`. Continue once the phone gets a successful response. [Wi-Fi troubleshooting](docs/pocketbase-setup.md#expo-go-connection-checklist)
+Leave this terminal running. On the phone, open the same address with `/api/health` appended, for example `http://192.168.1.10:8090/api/health`. Continue once the phone gets a successful response. [Wi-Fi troubleshooting](backend/pocketbase-setup.md#expo-go-connection-checklist)
 
 ### 2. Configure the app
 

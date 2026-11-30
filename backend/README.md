@@ -9,7 +9,7 @@
 
 ## Local setup
 
-The PocketBase executable is stored locally in the `backend/` directory.
+The PocketBase executable is included in the `backend/` directory.
 
 To verify the installed version:
 
@@ -17,7 +17,7 @@ To verify the installed version:
 .\pocketbase.exe --version
 ```
 
-For Expo Go on a phone, follow the [Wi-Fi connection checklist](../docs/pocketbase-setup.md#expo-go-connection-checklist). PocketBase's listener and `frontend/.env.local` must use the same current Wi-Fi address and port.
+For Expo Go on a phone, follow the [Wi-Fi connection checklist](pocketbase-setup.md#expo-go-connection-checklist). PocketBase's listener and `frontend/.env.local` must use the same current Wi-Fi address and port.
 
 To start a desktop-only server from `backend/`:
 
@@ -62,13 +62,12 @@ Do not use localhost as the PocketBase URL when testing on a physical phone.
 - `seed/` — Synthetic sample data (Phase 6)
 - `tests/` — Node integration checks against disposable PocketBase instances
 - `pb_data/` — Local database and uploaded files; never commit
-- `pocketbase.exe` — Local executable; never commit
+- `pocketbase.exe` — Pinned PocketBase 0.41.1 executable used for setup
 
 ## Security
 
 Never commit:
 
-- The PocketBase executable
 - `pb_data/`
 - `.env.local`
 - Superuser credentials or authentication tokens
@@ -76,11 +75,11 @@ Never commit:
 
 ## Development status
 
-Phase 11 tracking and rating use the existing PocketBase collections. Restart the server with the hooks directory when updating an existing install. Run `node backend/tests/verify-phase11.cjs` from the repository root for the disposable integration checks. [Phase 11 report](../docs/PHASE_11_VERIFICATION.md)
+Phase 11 tracking and rating use the existing PocketBase collections. Restart the server with the hooks directory when updating an existing install. Run `node backend/tests/verify-phase11.cjs` from the repository root for the disposable integration checks.
 
-Phase 10 setup and checkout verification are recorded in the [PocketBase setup guide](../docs/pocketbase-setup.md) and the [Phase 10 report](../docs/PHASE_10_VERIFICATION.md). From the repository root, run `node backend/tests/verify-phase10.cjs` against a disposable database.
+Phase 10 setup and checkout verification are recorded in the [PocketBase setup guide](pocketbase-setup.md). From the repository root, run `node backend/tests/verify-phase10.cjs` against a disposable database.
 
-Current Phase 6 setup, schema decisions, migration/seed commands and preservation procedures are documented in [docs/pocketbase-setup.md](../docs/pocketbase-setup.md). Test evidence and the local dashboard checkpoint are in [docs/PHASE_6_VERIFICATION.md](../docs/PHASE_6_VERIFICATION.md).
+Current Phase 6 setup, schema decisions, migration/seed commands and preservation procedures are documented in [pocketbase-setup.md](pocketbase-setup.md).
 
 - PocketBase 0.41.1 executable verified.
 - Server startup: Verified during Phase 5.

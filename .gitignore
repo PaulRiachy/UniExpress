@@ -49,9 +49,7 @@ pocketbase/pb_data/
 pocketbase/pocketbase.exe
 pocketbase/pocketbase
 /backend/pb_data/
-/backend/pocketbase.exe
 /backend/pocketbase
 *.log
-docs/
 AGENTS.md
 frontend/AGENTS.md
