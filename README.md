@@ -24,6 +24,7 @@ $lanIp = Read-Host 'Enter the PC Wi-Fi IPv4 address'
 ```
 
 Leave this terminal running. On the phone, open the same address with `/api/health` appended, for example `http://192.168.1.10:8090/api/health`. Continue once the phone gets a successful response. [Wi-Fi troubleshooting](backend/pocketbase-setup.md#expo-go-connection-checklist)
+If it doesn't connect, try: ./pocketbase.exe serve --http="0.0.0.0:8090"
 
 ### 2. Configure the app
 
